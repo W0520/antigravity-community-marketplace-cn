@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "community-marketplace": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/server/index.mjs",
+        "--registry-url",
+        "https://domush.github.io/antigravity-plugin-registry"
+      ]
+    }
+  }
+}

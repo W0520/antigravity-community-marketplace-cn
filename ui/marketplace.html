@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Community Plugin Marketplace</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="mp-shell">
+      <!-- Top Alerts -->
+      <div id="alerts" class="mp-alerts" aria-live="polite"></div>
+
+      <!-- Sticky Header -->
+      <header class="mp-header">
+        <div class="mp-header-top">
+          <div class="mp-title-group">
+            <img class="mp-brand-icon" src="../icon.svg" alt="" width="28" height="28" />
+            <div class="mp-title-text">
+              <button
+                type="button"
+                class="mp-product-pill"
+                data-open-url="https://www.youtube.com/@EverythingAntigravity"
+                title="Visit the Everything Antigravity YouTube channel"
+              >
+                <img src="./assets/everything-antigravity-logo.png" alt="Everything Antigravity" width="16" height="16" />
+                <span>A product of <strong>Everything Antigravity</strong></span>
+              </button>
+              <h1 class="mp-brand-title">Community Plugins</h1>
+              <span id="catalog-meta" class="mp-muted mp-meta">Loading catalog...</span>
+            </div>
+          </div>
+          <div class="mp-header-actions">
+            <label id="project-pill" class="mp-project-pill" hidden title="Target folder for Project installs (.agents/plugins)">
+              <span class="mp-pill-label">Project:</span>
+              <select id="project-select" aria-label="Active project root" title="Active workspace folder used for Project-scoped plugin installs"></select>
+              <button id="btn-custom-project" type="button" class="mp-icon-btn" title="Set a custom project workspace folder path">
+                Edit
+              </button>
+            </label>
+            <div id="custom-project-editor" class="mp-project-editor" hidden>
+              <input
+                id="custom-project-input"
+                class="mp-input mp-project-input"
+                type="text"
+                placeholder="Absolute path to project..."
+                aria-label="Custom project workspace path"
+                title="Enter the absolute path to your project root"
+              />
+              <button id="btn-save-project" type="button" class="mp-btn mp-btn-primary" title="Apply custom project workspace path">Apply</button>
+              <button id="btn-cancel-project" type="button" class="mp-btn" title="Cancel editing project path">Cancel</button>
+            </div>
+            <button
+              type="button"
+              class="mp-btn mp-btn-youtube"
+              data-open-url="https://www.youtube.com/@EverythingAntigravity"
+              title="Watch 60-second plugin reviews, Antigravity 2.0 news, and how-tos on YouTube"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
+              </svg>
+              <span>YouTube</span>
+            </button>
+            <button id="btn-refresh" type="button" class="mp-btn mp-btn-secondary" title="Sync the signed catalog and check installed plugins for updates">
+              Check Updates
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="mp-tabs" role="tablist" aria-label="Marketplace views">
+          <button class="mp-tab is-active" data-tab="browse" role="tab" aria-selected="true" title="Browse all verified plugins in the community catalog">
+            Browse <span class="mp-count" id="count-browse">0</span>
+          </button>
+          <button class="mp-tab" data-tab="installed" role="tab" aria-selected="false" title="View plugins installed globally or in the active project">
+            Installed <span class="mp-count" id="count-installed">0</span>
+          </button>
+          <button class="mp-tab" data-tab="updates" role="tab" aria-selected="false" title="View installed plugins with verified updates available">
+            Updates <span class="mp-count mp-count-accent" id="count-updates">0</span>
+          </button>
+          <button class="mp-tab" data-tab="favorites" role="tab" aria-selected="false" title="View plugins you starred as favorites">
+            Favorites <span class="mp-count" id="count-favorites">0</span>
+          </button>
+          <label class="mp-toggle-hidden" title="Include plugins you previously hid from the list">
+            <input type="checkbox" id="chk-show-hidden" />
+            <span>Show Hidden</span>
+          </label>
+        </nav>
+
+        <!-- Search & Collapsible Filter Bar -->
+        <div class="mp-controls">
+          <div class="mp-controls-row">
+            <input
+              id="search-input"
+              class="mp-input mp-search"
+              type="search"
+              placeholder="Search plugins, authors, tags..."
+              autocomplete="off"
+              title="Search plugins by name, author, description, category, or tag"
+            />
+            <button
+              id="btn-toggle-filters"
+              type="button"
+              class="mp-btn mp-filter-toggle"
+              aria-expanded="false"
+              aria-controls="filter-drawer"
+              title="Show or hide category, surface, risk, and sort filters"
+            >
+              Filters
+            </button>
+            <button
+              id="btn-clear-filters"
+              type="button"
+              class="mp-icon-btn mp-filter-clear"
+              title="Reset all active filters and sorting"
+              hidden
+            >
+              Clear
+            </button>
+          </div>
+
+          <div id="active-author-row" class="mp-active-author-row" hidden>
+            <button
+              type="button"
+              id="btn-clear-author"
+              class="mp-badge mp-author-chip"
+              title="Clear author filter"
+            ></button>
+          </div>
+
+          <div id="filter-drawer" class="mp-filter-drawer" hidden>
+            <select id="filter-category" class="mp-select" aria-label="Filter by category" title="Filter plugins by registry category">
+              <option value="all">All Categories</option>
+            </select>
+            <select id="filter-surface" class="mp-select" aria-label="Filter by surface" title="Filter plugins by integration surface (UI, rules, MCP server, or hooks)">
+              <option value="all">All Surfaces</option>
+              <option value="sidebar_ui">Has Sidebar UI</option>
+              <option value="prompt_only">Prompt / Rules Only</option>
+              <option value="mcp_stdio">Local MCP Server</option>
+              <option value="hooks">Shell Lifecycle Hooks</option>
+            </select>
+            <select id="filter-risk" class="mp-select" aria-label="Maximum risk tier" title="Filter plugins by maximum automated security risk tier">
+              <option value="all">Any Risk Tier</option>
+              <option value="low">Low Risk Only</option>
+              <option value="elevated">Low + Elevated</option>
+            </select>
+            <select id="sort-select" class="mp-select" aria-label="Sort plugins" title="Choose how plugin results are ordered">
+              <option value="default">Sort: Recommended</option>
+              <option value="stars">Sort: Stars</option>
+              <option value="updated">Sort: Recently Updated</option>
+              <option value="risk">Sort: Lowest Risk</option>
+              <option value="name">Sort: Name (A-Z)</option>
+            </select>
+            <label class="mp-chip-check" title="Hide plugins that require external API keys or OAuth login">
+              <input type="checkbox" id="chk-no-creds" />
+              <span>No API Keys</span>
+            </label>
+            <label class="mp-chip-check" title="Show only plugins published as verified npm packages">
+              <input type="checkbox" id="chk-npm-only" />
+              <span>On npm</span>
+            </label>
+          </div>
+        </div>
+      </header>
+
+      <!-- Non-Sticky YouTube Channel Callout -->
+      <section id="channel-callout" class="mp-channel-callout" aria-label="Everything Antigravity YouTube channel">
+        <div class="mp-channel-callout-copy">
+          <img
+            class="mp-channel-callout-logo"
+            src="./assets/everything-antigravity-logo.png"
+            alt="Everything Antigravity logo"
+            width="34"
+            height="34"
+          />
+          <div class="mp-channel-callout-text">
+            <strong>Watch @EverythingAntigravity on YouTube</strong>
+            <span class="mp-muted">60-second plugin reviews, Antigravity 2.0 news, and how-to guides.</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="mp-btn mp-btn-youtube-cta"
+          data-open-url="https://www.youtube.com/@EverythingAntigravity"
+          title="Open @EverythingAntigravity on YouTube"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
+          </svg>
+          <span>Check Out the Channel &nearr;</span>
+        </button>
+      </section>
+
+      <!-- Responsive Plugin Card Grid -->
+      <main id="plugin-grid" class="mp-grid" aria-live="polite"></main>
+      <div id="load-more-bar" class="mp-load-more" hidden></div>
+    </div>
+
+    <!-- Slide-Over Audit & Permission-Diff Drawer -->
+    <div id="drawer-backdrop" class="mp-backdrop" hidden></div>
+    <aside id="audit-drawer" class="mp-drawer" aria-hidden="true" role="dialog" aria-modal="true">
+      <div id="drawer-content" class="mp-drawer-inner"></div>
+    </aside>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
