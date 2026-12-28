@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-28",
+  "source": "PROMPT.md section 4.4",
+  "terms": {
+    "Community Plugins": "社区插件",
+    "Global": "全局",
+    "Project (Workspace)": "当前项目（工作区）",
+    "Recommended": "推荐排序",
+    "Risk Tier": "风险等级",
+    "Low": "低",
+    "Elevated": "偏高",
+    "High": "高",
+    "Critical": "严重",
+    "Security Audit": "安全审计",
+    "Permission Escalation Diff": "权限变更对比",
+    "Pending Restart": "待重启生效",
+    "Pre-Flight Check": "安装前环境检查",
+    "Enable": "启用",
+    "Disable": "停用",
+    "Uninstall": "卸载",
+    "Update": "更新",
+    "Integrity mismatch": "完整性校验失败",
+    "Denylist": "紧急封禁名单"
+  }
+}

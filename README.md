@@ -1,112 +1,96 @@
-# Antigravity Community Plugin Marketplace
+# Antigravity 中文社区插件市场 (`antigravity-community-marketplace-cn`)
 
-> **Browse, security-audit, install, and update community-made Google Antigravity App plugins directly from the Antigravity sidebar—backed by a public, Ed25519-signed registry from [Everything Antigravity (@EverythingAntigravity)](https://www.youtube.com/@EverythingAntigravity).**
+> **声明**：本项目是基于开源项目 [`Domush/antigravity-community-marketplace`](https://github.com/Domush/antigravity-community-marketplace)（MIT License，基准版本 `v1.1.4`）的 **简体中文本地化与兼容性增强分支**，**非 Google 官方项目**。衷心致谢原作者 Phillip Webber / Domush / [Everything Antigravity](https://www.youtube.com/@EverythingAntigravity)。
 
-[![npm version](https://img.shields.io/npm/v/antigravity-community-marketplace.svg)](https://www.npmjs.com/package/antigravity-community-marketplace)
-[![Public Registry](https://img.shields.io/badge/Registry-domush.github.io-10b981?style=flat&logo=github)](https://domush.github.io/antigravity-plugin-registry/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Antigravity App Compatible](https://img.shields.io/badge/Antigravity%20App-Native%20Plugin-6366f1.svg)]()
-
-🌐 **Web Preview:** Explore the catalog before installing: **[Browse the Community Plugin Marketplace online &rarr;](https://domush.github.io/antigravity-plugin-registry/)** to search over 600 plugins, inspect security audit summaries, and discover what’s available right in your browser.
-
-> **Disclaimer:** This is an independent community project and is not affiliated with or endorsed by Google. Always review audit findings before installing elevated or high-risk plugins.
+英文简介请参见 [README.en.md](README.en.md) · 上游跟踪与补丁清单请参见 [UPSTREAM.md](UPSTREAM.md)。
 
 ---
 
-<img width="1070" height="812" alt="image_c1e33fcb1f0e073e" src="https://github.com/user-attachments/assets/43f6dd11-dc96-4c6d-b4ef-f24872b70e5e" />
+## 当前已完成能力（M1 + M2）
+
+- **纯净上游 `v1.1.4` 基线**：精确锚定上游 commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`。
+- **修复 MCP 工具名 64 字符硬上限**：将 `mcp_config.json` 中的 server key 由 `community-marketplace` 缩短为 `mp`，11 个工具全限定名长度由 **68–77** 字符降至 **47–58** 字符，避免被 Antigravity `language_server` 拒收。
+- **修复 Windows 非 ASCII / 含空格用户名 Sidecar 启动故障**：提供 `scripts/lib/windows-sidecar.mjs`，在 Windows 中文/空格路径环境下自动切换为 `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` + 标准 URI 编码的 `--import=file:///...`，解决 `"command": "node"` 报 `'t' is not recognized` 崩溃问题。
+- **原地增强安装器 + 自动备份 + 一键回滚 + 只读自检**（`scripts/install.mjs`）：
+  - 安装前自动将原版完整备份到插件目录之外（`~/.gemini/config/plugin-backups/agy-community-marketplace/`），绝不会被 Antigravity 误加载为第二个插件。
+  - 支持 `install`、`fix`、`rollback`、`uninstall` 与严格只读的 `doctor` 诊断命令。
+- **强制验收门禁与 CI**：新增 `npm run check:compat`（UTF-8 无 BOM / 隐私路径 / 语法 / 实时 stdio 工具名长度 / 五大安全红线 / Windows 回退自检）与 GitHub Actions 跨平台 CI（Ubuntu + Windows）。
+
+> **下一步计划（M3）**：抽离 `i18n/zh-CN.json` 与 `i18n/en-US.json`，实现 UI 全面简体中文化、语言切换开关与中英双语搜索。
 
 ---
 
-## Key Features
+## 五大安全保障零降级
 
-* **Global & Project Installs:** Install plugins globally (`~/.gemini/config/plugins/`) or scoped to the active project (`.agents/plugins/`).
-* **Automatic Runtime Dependency Setup:** Automatically installs declared Node.js runtime dependencies cleanly during plugin installations, updates, and marketplace self-updates.
-* **Non-Destructive Enable / Disable:** Pause any installed plugin without deleting its files or local settings; disabled plugins move to a sibling `plugins-disabled/` folder and stop triggering collision warnings.
-* **Manual Plugin Detection & Adoption:** Automatically recognizes plugins you installed manually via exact tree hash or `.git/config` origin so you can track updates and denylist alerts, with opt-in adoption for name-only matches.
-* **Search, Filters & Organization:** Sort by **Recommended** balanced ranking, stars, recent updates, lowest risk, or name; filter by category, surface (`Sidebar UI`, `Prompt/Rules Only`, `Local MCP`, `Shell Hooks`), maximum risk tier, credential requirements, and **On npm** availability; favorite or hide plugins across sessions; and scan cards at a glance with risk tiers, non-zero high and medium security flag counts, critical threat indicators, verified npm status, credential requirements, and install-scope badges cleanly fitted to two rows per card.
+本分支严格保留上游全部本地安全保障，不做任何移除或弱化：
+
+1. **Ed25519 签名校验与防回滚**：校验 `index-v2.json` 与 `denylist.json` 签名，拦截旧版本重放。
+2. **固定 Commit SHA + `contentTreeSha256` 完整性校验**：拒绝可变分支下载，拦截 symlink 与 zip-slip 路径穿越。
+3. **紧急封禁名单（`denylist`）实时拦截**：安装前实时校验并在已安装时触发卸载警告。
+4. **`visibility: ["app"]` LLM 隔离**：10 个内部数据与变更工具严格禁止 AI 智能体直接调用，仅允许侧边栏 UI 交互触发。
+5. **代码、Hook 与提示词注入审计**：完整保留 Semgrep AST / Hook / 未锁定远程包审计链路与原始 GitHub 文件行号证据。
 
 ---
 
-## Quick Install (10 Seconds)
+## 环境要求
 
-Install directly into Google Antigravity using `npx`:
+- **Antigravity App**：`>= v2.34.0`
+- **Node.js**：`>= v22.0.0`
+- **操作系统**：Windows 10/11（已兼容含中文/空格的用户目录）、macOS、Linux
+
+---
+
+## 快速使用
 
 ```bash
-# Global install (available across all Antigravity workspaces)
-npx antigravity-community-marketplace install
+# 1. 安装依赖并构建 UI
+npm ci
+npm run build:ui
 
-# Or per-project install (scoped to the current workspace only)
-npx antigravity-community-marketplace install --workspace
+# 2. 原地增强安装（覆盖前会自动备份到 ~/.gemini/config/plugin-backups/agy-community-marketplace/）
+npm run install:plugin
+
+# 3. 仅修复已安装插件的 MCP serverKey 与 Windows Sidecar 配置（同样会先备份）
+node scripts/install.mjs fix
+
+# 4. 只读环境诊断（检查 Node、64 字符上限、Sidecar 编码与共存插件）
+npm run doctor
+
+# 5. 一键回滚至上一次安装前的原版快照
+npm run rollback:plugin
+
+# 6. 卸载插件目录（保留外部备份目录）
+node scripts/install.mjs uninstall
 ```
 
-Restart or reload the **Google Antigravity App**, and **Community Plugins** appears immediately in your sidebar (installed into `~/.gemini/config/plugins/agy-community-marketplace`, or `.agents/plugins/agy-community-marketplace` for workspace installs).
-
-### Manual Install
-
-1. Download and extract the latest release archive into your global plugins folder:
-   * **macOS / Linux:** `~/.gemini/config/plugins/agy-community-marketplace/`
-   * **Windows:** `%USERPROFILE%\.gemini\config\plugins\agy-community-marketplace\`
-2. Reload or restart the Antigravity App.
+> **提示**：由于采用原地增强模式，请避免在侧边栏误点击上游内置的 **Update Now (`mp_self_update`)**，以免覆盖本分支的 `mp` 短 key 与 Windows Sidecar 启动修复。如不慎覆盖，运行 `node scripts/install.mjs fix` 即可恢复。
 
 ---
 
-<img width="1060" height="1012" alt="image_75bff36426f7bd08" src="https://github.com/user-attachments/assets/5f795aa1-ec86-4add-8f79-2bc906831e92" />
+## 共存说明
+
+已实测与以下插件无名称、技能或 MCP 冲突：
+- `antigravity-token-usage`
+- `agy-capsule`
+- `agy-fast`
+
+运行 `npm run doctor` 可只读检查同级 `plugins/` 目录是否存在旧目录 `antigravity-community-marketplace` 导致的重复入口。
 
 ---
 
-## Security Guarantees
-
-Every plugin in the registry is scanned by an automated, open-source GitHub Actions pipeline before publication, and the client enforces five local safeguards:
-
-1. **Ed25519-Signed Registry & Rollback Protection:** `index-v2.json` and `denylist.json` are signed with Ed25519. The client verifies signatures against a pinned public key and blocks replay of older signed catalogs or denylists.
-2. **Immutable SHA Pinning + `contentTreeSha256`:** Plugins are never downloaded from mutable branches (`main`). Every install fetches the exact audited commit archive, blocks symlinks and zip-slip paths, and verifies the deterministic SHA-256 hash of the extracted file tree before moving files into your plugins directory.
-3. **Emergency Denylist Kill-Switch:** Revoked repositories or compromised commit SHAs are checked live before every install and surfaced as red uninstall alerts if already installed.
-4. **LLM Isolation:** Mutating tools (install, update, toggle, uninstall) are marked `visibility: ["app"]` so AI agents and untrusted prompts cannot invoke them—only your clicks in the sidebar UI can modify plugins.
-5. **Code, Hook & Prompt-Injection Auditing:** Plugins are scanned with Semgrep AST rules, lifecycle hook checks, unpinned `npx`/`uvx` runtime checks, and Markdown prompt-injection heuristics (`SKILL.md`, `agents/*.md`, `rules/*.md`). Every finding links directly to the exact file and line number on GitHub.
-
----
-
-<img width="1051" height="1007" alt="image_edfc80f507772126" src="https://github.com/user-attachments/assets/aa890670-de0f-49d9-83fb-6170fed2bb6a" />
-
----
-
-## Permission Diffs & Pre-Flight Checks
-
-* **Mandatory Audit Gate:** Clicking **Update**, or installing any elevated/high-risk or credential-requiring plugin, opens the **Security Audit Drawer** before anything is downloaded.
-* **Permission Escalation Diffs:** On updates, the drawer compares your installed version's capabilities against the new version and highlights newly added permissions (such as a new `Shell Lifecycle Hook` or `Unpinned Remote Package`) in red.
-* **OS & Runtime Pre-Flight:** Before installing, the client checks your local `PATH` for required MCP/hook runtimes (`node`, `python3`, `uvx`, `docker`, `pwsh`) and warns if a shell hook uses POSIX-only syntax on Windows or Windows-only syntax on macOS/Linux.
-* **Live Collision Detection:** Warns if a plugin registers a `/slash` command, namespaced MCP server, or custom agent that conflicts with an active local plugin.
-
----
-
-## Requirements
-
-* **Antigravity App:** v2.34.0 or newer (required for MCP App sidebar UIs)
-* **Node.js:** v22 or newer available on `PATH`
-
-### Uninstall
+## 开发与验收
 
 ```bash
-# Remove global install
-npx antigravity-community-marketplace uninstall
-
-# Or remove per-project workspace install
-npx antigravity-community-marketplace uninstall --workspace
+npm run check:compat   # 运行 5 大强制兼容性与安全门禁
+npm run test:cn        # 运行中文分支专项回归测试（含 Windows Electron-as-Node 冒烟）
+npm test               # 运行上游 + 中文分支全量测试
+npm run verify         # 等价于 check:compat + test
 ```
 
 ---
 
-## Troubleshooting
+## 开源协议与致谢
 
-* **Installed or toggled plugin doesn't appear yet (or shows Pending Restart):** Antigravity loads MCP servers and lifecycle hooks on startup. If an active plugin's files are currently in use during an update, the verified update is staged automatically and finishes cleanly as soon as you close or restart the Antigravity App.
-* **"Select an active project path" on Project install:** When opened from the global sidebar, Antigravity may not attach a workspace root automatically. Click **Edit** in the top-right **Project** pill to enter your project's absolute path.
-* **"Untrusted signing keyId" or "Marketplace Update Available" (Red Banner):** The registry rotated its signing key or bumped the minimum supported schema. Click **Update Now** in the banner (and restart the Antigravity App) or download the latest release to update `agy-community-marketplace`.
-* **"Integrity mismatch" on install:** The downloaded archive did not match the audited `contentTreeSha256`. Your existing installation is left untouched; click **Check Updates** and retry, or report the plugin if the error persists.
-* **Missing runtime warning in Pre-Flight:** Install the flagged binary (e.g., `uv` or `python3`), ensure it is on your system `PATH`, and restart the Antigravity App so the local MCP server picks up the updated environment.
-
----
-
-## Submitting or Reporting a Plugin
-
-* **Submit / Refresh a Plugin:** Tag your public GitHub repository with `agy-plugin` or `antigravity-plugin` and open a submission issue on [`antigravity-plugin-registry`](https://github.com/Domush/antigravity-plugin-registry) for immediate indexing.
-* **Report a Malicious Plugin:** Click **Report** inside any plugin's detail drawer to open a pre-filled issue with the pinned commit SHA.
+- 协议：[MIT License](LICENSE)（完整保留上游 `Copyright (c) 2026 Phillip Webber`）。
+- 上游仓库：[`Domush/antigravity-community-marketplace`](https://github.com/Domush/antigravity-community-marketplace)
+- 注册表：[`domush.github.io/antigravity-plugin-registry`](https://domush.github.io/antigravity-plugin-registry/)

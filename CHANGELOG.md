@@ -2,6 +2,21 @@
 
 All notable changes to `antigravity-community-marketplace` will be documented in this file.
 
+## [Unreleased] (基于上游 v1.1.4，筹备 v1.1.4-cn.1)
+
+### 新增
+- 初始化 `antigravity-community-marketplace-cn` 开源仓库，精确导入上游 `Domush/antigravity-community-marketplace` `v1.1.4`（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`）。
+- 新增跨平台原地增强安装器 `scripts/install.mjs`（支持 `install`、`fix`、`rollback`、`uninstall` 与严格只读 `doctor`），覆盖前自动备份至插件目录之外的 `~/.gemini/config/plugin-backups/agy-community-marketplace/`。
+- 新增强制验收门禁脚本 `scripts/check-compat.mjs`（UTF-8/隐私路径、语法、实时 stdio 工具名 `<= 64` 字符、五大安全红线、Windows Sidecar 回退自检）。
+- 新增中文分支专项回归测试 `tests/cn-compat.test.mjs` 与 `tests/cn-installer.test.mjs`。
+- 新增 `UPSTREAM.md`、`README.en.md`、`CONTRIBUTING.md`、`i18n/glossary.json`、`patches/` 与 `.github/workflows/ci.yml`。
+
+### 修复
+- 将 `mcp_config.json` 中的 MCP server key 由 `community-marketplace` 缩短为 `mp`，使 11 个工具全限定名长度降至 47–58 字符（满足 Antigravity `<= 64` 字符硬上限）。
+- 新增 `scripts/lib/windows-sidecar.mjs`，在 Windows 非 ASCII 或含空格用户名环境下自动生成 `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` + 标准 URI 编码 `--import=file:///...` 配置，解决 `"command": "node"` 启动崩溃问题。
+
+---
+
 ## [1.1.4] - 2026-12-27
 
 ### Added

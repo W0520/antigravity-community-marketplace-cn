@@ -105,21 +105,22 @@ antigravity-community-marketplace-cn/
 | 项目 | 当前值 | 来源 / 状态 |
 | :--- | :--- | :--- |
 | 上游仓库 | `Domush/antigravity-community-marketplace` | MIT License，注册表 `domush.github.io/antigravity-plugin-registry` |
-| 上游基准版本 | `v1.1.4` | GitHub Release & npm 已核验 |
+| 上游基准版本 | `v1.1.4` | GitHub Release & npm 已核验（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`） |
 | Antigravity App 实测版本 | `v2.43.1` | 要求 `>= v2.34.0` |
 | Node.js 实测版本 | `v26.7.0` | 要求 `>= v22` |
-| MCP 工具数与校验 | `11` 个工具 | 缩短 server key 为 `mp` 后最长 58 字符（原版 68–77 字符超限被拒收） |
+| MCP 工具数与校验 | `11` 个工具 | 缩短 server key 为 `mp` 后长度 47–58 字符（原版 68–77 字符超限被拒收） |
 | Windows Sidecar 修复 | `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` | 修复中文用户名环境下 `"command": "node"` 报 `'t'` 崩溃 |
+| 安装与共存策略 | 原地增强 + 外部自动备份 + 一键回滚 | 默认备份至 `~/.gemini/config/plugin-backups/agy-community-marketplace/` |
 | 已知共存插件 | `antigravity-token-usage`、`agy-capsule`、`agy-fast` | 均无名称、技能、MCP 冲突 |
 
 ---
 
 ## 三、待办里程碑（用于推进开源化）
 
-- [ ] **M1 仓库初始化**：建立 `git` 仓库、确定开源许可声明、导入上游 `v1.1.4` 并固化 `UPSTREAM.md`
-- [ ] **M2 兼容性修复固化**：将 `mp` 短 server key 命名与 Windows `sidecar.json` 启动修复写入安装器/构建脚本及自动化检查
+- [x] **M1 仓库初始化**：建立 `git` 仓库、确定开源许可声明、导入上游 `v1.1.4` 并固化 `UPSTREAM.md`
+- [x] **M2 兼容性修复固化**：将 `mp` 短 server key 命名与 Windows `sidecar.json` 启动修复写入安装器/构建脚本及自动化检查
 - [ ] **M3 UI 国际化抽离**：拆分 `i18n/zh-CN.json` 与 `i18n/en-US.json`，实现语言切换开关与中英双语搜索
-- [ ] **M4 开源工程与 CI**：补全 `README.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、`.github/workflows/ci.yml` 与完整回滚命令
+- [ ] **M4 开源工程与 CI**：补全 `README.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、`.github/workflows/ci.yml` 与完整回滚命令（初版基础已就绪，待 M3 完成后定稿）
 - [ ] **M5 发布与持续同步**：打通 `sync-upstream.mjs` 自动化比对流程，发布首个公开 GitHub Release (`v1.1.4-cn.1` 建议版本方案：`<上游版本>-cn.<中文修订号>`)
 
 ---
