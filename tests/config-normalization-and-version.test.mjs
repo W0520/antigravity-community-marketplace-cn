@@ -54,7 +54,7 @@ describe("unified --data-dir & sidecar/config normalization", () => {
     const mcpConfig = await readJson("mcp_config.json");
     const sidecarConfig = await readJson("sidecars/marketplace/sidecar.json");
 
-    const mcpArgs = mcpConfig?.mcpServers?.["community-marketplace"]?.args;
+    const mcpArgs = mcpConfig?.mcpServers?.["mp"]?.args;
     assert.ok(Array.isArray(mcpArgs) && mcpArgs.length >= 1);
     assert.equal(mcpArgs.some((arg) => /\$\{PLUGIN_DATA\}/.test(String(arg))), false);
 

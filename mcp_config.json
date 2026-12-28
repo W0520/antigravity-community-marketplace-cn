@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "community-marketplace": {
+    "mp": {
       "command": "node",
       "args": [
         "${PLUGIN_ROOT}/server/index.mjs",
