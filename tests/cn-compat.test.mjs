@@ -21,7 +21,7 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 
 describe("windows-sidecar 回退工具单元测试", () => {
   it("正确识别非 ASCII 与空白字符路径", () => {
-    assert.equal(hasNonAsciiOrSpace("C:\\Users\\森"), true);
+    assert.equal(hasNonAsciiOrSpace("C:\\Users\\张三"), true);
     assert.equal(hasNonAsciiOrSpace("C:\\Users\\Test User"), true);
     assert.equal(hasNonAsciiOrSpace("C:\\Users\\alice"), false);
     assert.equal(hasNonAsciiOrSpace("/home/alice"), false);
@@ -30,7 +30,7 @@ describe("windows-sidecar 回退工具单元测试", () => {
 
   it("按平台与模式决定是否启用 Electron-as-Node 回退", () => {
     assert.equal(
-      needsElectronSidecarFallback({ platform: "win32", homeDir: "C:\\Users\\森", mode: "auto" }),
+      needsElectronSidecarFallback({ platform: "win32", homeDir: "C:\\Users\\张三", mode: "auto" }),
       true
     );
     assert.equal(
@@ -42,7 +42,7 @@ describe("windows-sidecar 回退工具单元测试", () => {
       false
     );
     assert.equal(
-      needsElectronSidecarFallback({ platform: "linux", homeDir: "/home/森", mode: "auto" }),
+      needsElectronSidecarFallback({ platform: "linux", homeDir: "/home/张三", mode: "auto" }),
       false
     );
     assert.equal(
@@ -50,18 +50,18 @@ describe("windows-sidecar 回退工具单元测试", () => {
       true
     );
     assert.equal(
-      needsElectronSidecarFallback({ platform: "win32", homeDir: "C:\\Users\\森", mode: "node" }),
+      needsElectronSidecarFallback({ platform: "win32", homeDir: "C:\\Users\\张三", mode: "node" }),
       false
     );
   });
 
   it("正确编码中文和空格路径为 file:// URI --import 参数", () => {
     const encodedCn = encodeLoaderImportArg(
-      "C:\\Users\\森\\.gemini\\antigravity\\lib\\node_modules\\sidecar_sdk\\register_loader.js"
+      "C:\\Users\\张三\\.gemini\\antigravity\\lib\\node_modules\\sidecar_sdk\\register_loader.js"
     );
     assert.equal(
       encodedCn,
-      "--import=file:///C:/Users/%E6%A3%AE/.gemini/antigravity/lib/node_modules/sidecar_sdk/register_loader.js"
+      "--import=file:///C:/Users/%E5%BC%A0%E4%B8%89/.gemini/antigravity/lib/node_modules/sidecar_sdk/register_loader.js"
     );
 
     const encodedSpace = encodeLoaderImportArg(
@@ -82,7 +82,7 @@ describe("windows-sidecar 回退工具单元测试", () => {
     };
     const res = buildSidecarConfig(base, {
       platform: "win32",
-      homeDir: "C:\\Users\\森",
+      homeDir: "C:\\Users\\张三",
       mode: "auto",
       existsSyncFn: () => false,
     });

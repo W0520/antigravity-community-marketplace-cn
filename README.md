@@ -4,12 +4,14 @@
 
 英文简介请参见 [README.en.md](README.en.md) · 上游跟踪与补丁清单请参见 [UPSTREAM.md](UPSTREAM.md)。
 
+> **当前阶段说明**：本仓库目前处于 **M1 + M2 兼容基线阶段**，插件清单版本暂锚定上游 `1.1.4`，侧边栏 UI 仍为原版英文界面；首个完整简体中文版（规划版本号 `v1.1.4-cn.1`）将在 M3（UI 国际化抽离）完成后发布。
+
 ---
 
 ## 当前已完成能力（M1 + M2）
 
 - **纯净上游 `v1.1.4` 基线**：精确锚定上游 commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`。
-- **修复 MCP 工具名 64 字符硬上限**：将 `mcp_config.json` 中的 server key 由 `community-marketplace` 缩短为 `mp`，11 个工具全限定名长度由 **68–77** 字符降至 **47–58** 字符，避免被 Antigravity `language_server` 拒收。
+- **修复 MCP 工具名 64 字符硬上限**：将 `mcp_config.json` 中的 server key 由 `community-marketplace` 缩短为 `mp`，11 个工具全限定名长度由 **66–77** 字符降至 **47–58** 字符，避免被 Antigravity `language_server` 拒收。
 - **修复 Windows 非 ASCII / 含空格用户名 Sidecar 启动故障**：提供 `scripts/lib/windows-sidecar.mjs`，在 Windows 中文/空格路径环境下自动切换为 `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` + 标准 URI 编码的 `--import=file:///...`，解决 `"command": "node"` 报 `'t' is not recognized` 崩溃问题。
 - **原地增强安装器 + 自动备份 + 一键回滚 + 只读自检**（`scripts/install.mjs`）：
   - 安装前自动将原版完整备份到插件目录之外（`~/.gemini/config/plugin-backups/agy-community-marketplace/`），绝不会被 Antigravity 误加载为第二个插件。

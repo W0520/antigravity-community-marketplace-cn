@@ -29,7 +29,7 @@
        - `command`: 探测到的 `Antigravity.exe` 绝对路径
        - `args`: `["--import=file:///...<URI编码后的路径>.../sidecar_sdk/register_loader.js", "server.mjs"]`
        - `env`: 保留原配置并注入 `"ELECTRON_RUN_AS_NODE": "1"`
-   - 文件路径通过 `pathToFileURL()` 标准 URI 编码，例如中文目录名会被编码为 `%E6%A3%AE`，空格编码为 `%20`。
+   - 文件路径通过 `pathToFileURL()` 标准 URI 编码，例如中文目录名 `张三` 会被编码为 `%E5%BC%A0%E4%B8%89`，空格编码为 `%20`。
    - 若缺失 `Antigravity.exe` 或 `register_loader.js`，则优雅降级回 `"command": "node"` 并输出清晰的中文警告与手动指定参数提示（`--antigravity-exe` / `--register-loader`）。
 
 ## 涉及文件

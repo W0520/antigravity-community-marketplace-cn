@@ -4,11 +4,13 @@
 
 For full Chinese documentation, see [README.md](README.md).
 
+> **Current Stage:** This repository is currently at the **M1 + M2 compatibility baseline** (`package.json` / `plugin.json` pinned to upstream `1.1.4`, sidebar UI remains English for now). The first full Simplified Chinese release (planned version `v1.1.4-cn.1`) will follow M3 UI i18n extraction.
+
 ## What This Fork Fixes (M1 + M2)
 
 1. **MCP Tool Name 64-Character Limit (`patches/001-mcp-short-server-key.md`)**
    - Antigravity enforces `^[a-zA-Z0-9_-]{1,64}$` on `mcp_<pluginName>_<serverKey>_<toolName>`.
-   - Shortens `mcp_config.json` server key from `community-marketplace` to `mp`, bringing all 11 tools from 68–77 chars down to **47–58 chars**.
+   - Shortens `mcp_config.json` server key from `community-marketplace` to `mp`, bringing all 11 tools from 66–77 chars down to **47–58 chars**.
 2. **Windows Non-ASCII / Space Username Sidecar Fallback (`patches/002-windows-sidecar-fallback.md`)**
    - Keeps the repository's `sidecars/marketplace/sidecar.json` clean (`"command": "node"`).
    - At install/fix time on Windows paths containing non-ASCII or whitespace characters, automatically rewrites the installed `sidecar.json` to use `Antigravity.exe` with `ELECTRON_RUN_AS_NODE=1` and a properly URI-encoded `--import=file:///.../sidecar_sdk/register_loader.js`.

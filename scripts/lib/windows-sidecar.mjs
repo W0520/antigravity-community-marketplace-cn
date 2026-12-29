@@ -117,7 +117,7 @@ export function detectSidecarRegisterLoader({
 
 /**
  * 将 register_loader.js 路径编码为标准 file:// URI 并拼装为 Node --import 参数。
- * 使用 pathToFileURL 确保中文、空格等字符被正确 URI 编码（例如 `森` -> `%E6%A3%AE`）。
+ * 使用 pathToFileURL 确保中文、空格等字符被正确 URI 编码（例如 `张三` -> `%E5%BC%A0%E4%B8%89`）。
  * @param {string} registerLoaderPath
  * @returns {string}
  */
@@ -125,7 +125,7 @@ export function encodeLoaderImportArg(registerLoaderPath) {
   if (!registerLoaderPath || typeof registerLoaderPath !== "string") {
     throw new TypeError("encodeLoaderImportArg 需要非空的 registerLoaderPath 字符串。");
   }
-  // 在 Linux/macOS 下对传入的 Windows 风格路径（如单元测试虚拟路径 C:\Users\森\...）做兼容转换
+  // 在 Linux/macOS 下对传入的 Windows 风格路径（如单元测试虚拟路径 C:\Users\张三\...）做兼容转换
   if (/^[A-Za-z]:\\/.test(registerLoaderPath)) {
     const normalized = registerLoaderPath.replace(/\\/g, "/");
     const encoded = normalized

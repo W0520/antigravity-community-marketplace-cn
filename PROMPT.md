@@ -33,11 +33,11 @@
 1. **MCP 工具名 64 字符硬上限**：
    - Antigravity `language_server` 强制校验工具全限定名匹配 `^[a-zA-Z0-9_-]{1,64}$`。
    - 命名公式：`mcp_<plugin.json:name>_<mcp_config.json:serverKey>_<toolName>`。
-   - **上游 `v1.1.4` 真实故障**：`agy-community-marketplace` + `community-marketplace` 前缀即占 52 字符，拼接后 11 个工具达 68–77 字符，全部被拒收。
+   - **上游 `v1.1.4` 真实故障**：`agy-community-marketplace` + `community-marketplace` 前缀即占 52 字符，拼接后 11 个工具达 66–77 字符，全部被拒收。
    - **强制规范**：将 `mcp_config.json` 中的 server key 缩短（如 `mp`），或缩短插件 `name`，并用自动化测试脚本断言 **所有注册工具全限定名长度 ≤ 64 且仅含合法字符**。
 2. **Windows 非 ASCII 用户名下 Sidecar 启动故障**：
-   - **实测故障**：在含中文用户名（如 `C:\Users\森`）的 Windows 环境中，`sidecar.json` 直接配置 `"command": "node"` 会反复崩溃报错：`'t' is not recognized as an internal or external command`，重试 10 次后停用。
-   - **强制规范**：安装器/配置生成器在 Windows 上应优先支持回退/切换为 `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` + `--import=file:///.../sidecar_sdk/register_loader.js`（文件路径必须做标准 URI 编码，如 `%E6%A3%AE`），并提供 `doctor` 自检命令与清晰降级提示。
+   - **实测故障**：在含中文用户名（如 `C:\Users\张三`）的 Windows 环境中，`sidecar.json` 直接配置 `"command": "node"` 会反复崩溃报错：`'t' is not recognized as an internal or external command`，重试 10 次后停用。
+   - **强制规范**：安装器/配置生成器在 Windows 上应优先支持回退/切换为 `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` + `--import=file:///.../sidecar_sdk/register_loader.js`（文件路径必须做标准 URI 编码，如 `%E5%BC%A0%E4%B8%89`），并提供 `doctor` 自检命令与清晰降级提示。
 3. **跨平台路径与编码**：
    - 读写 JSON/Markdown/HTML 一律显式指定 UTF-8 编码，禁止依赖 Windows PowerShell 5.1 默认 GBK。
    - `sidecar.json` 与 `mcp_config.json` 中避免写死个人绝对路径，由安装脚本动态写入并转义。
@@ -108,7 +108,7 @@ antigravity-community-marketplace-cn/
 | 上游基准版本 | `v1.1.4` | GitHub Release & npm 已核验（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`） |
 | Antigravity App 实测版本 | `v2.43.1` | 要求 `>= v2.34.0` |
 | Node.js 实测版本 | `v26.7.0` | 要求 `>= v22` |
-| MCP 工具数与校验 | `11` 个工具 | 缩短 server key 为 `mp` 后长度 47–58 字符（原版 68–77 字符超限被拒收） |
+| MCP 工具数与校验 | `11` 个工具 | 缩短 server key 为 `mp` 后长度 47–58 字符（原版 66–77 字符超限被拒收） |
 | Windows Sidecar 修复 | `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` | 修复中文用户名环境下 `"command": "node"` 报 `'t'` 崩溃 |
 | 安装与共存策略 | 原地增强 + 外部自动备份 + 一键回滚 | 默认备份至 `~/.gemini/config/plugin-backups/agy-community-marketplace/` |
 | 已知共存插件 | `antigravity-token-usage`、`agy-capsule`、`agy-fast` | 均无名称、技能、MCP 冲突 |

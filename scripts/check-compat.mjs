@@ -422,16 +422,16 @@ function checkWindowsSidecarFallback(rootDir) {
   const baseSidecar = JSON.parse(
     fs.readFileSync(path.join(rootDir, "sidecars", "marketplace", "sidecar.json"), "utf8")
   );
-  const fakeExe = "C:\\Users\\森\\AppData\\Local\\Programs\\antigravity\\Antigravity.exe";
-  const fakeLoader = "C:\\Users\\森\\.gemini\\antigravity\\lib\\node_modules\\sidecar_sdk\\register_loader.js";
+  const fakeExe = "C:\\Users\\张三\\AppData\\Local\\Programs\\antigravity\\Antigravity.exe";
+  const fakeLoader = "C:\\Users\\张三\\.gemini\\antigravity\\lib\\node_modules\\sidecar_sdk\\register_loader.js";
 
   const result = buildSidecarConfig(baseSidecar, {
     platform: "win32",
-    homeDir: "C:\\Users\\森",
-    pluginDir: "C:\\Users\\森\\.gemini\\config\\plugins\\agy-community-marketplace",
+    homeDir: "C:\\Users\\张三",
+    pluginDir: "C:\\Users\\张三\\.gemini\\config\\plugins\\agy-community-marketplace",
     mode: "auto",
     existsSyncFn: (p) => p === fakeExe || p === fakeLoader,
-    env: { LOCALAPPDATA: "C:\\Users\\森\\AppData\\Local" },
+    env: { LOCALAPPDATA: "C:\\Users\\张三\\AppData\\Local" },
   });
 
   if (result.modeApplied !== "electron") {
@@ -441,7 +441,7 @@ function checkWindowsSidecarFallback(rootDir) {
     errors.push("未注入 ELECTRON_RUN_AS_NODE=1");
   }
   const importArg = result.config.args?.[0] || "";
-  if (!importArg.startsWith("--import=file:///") || !importArg.includes("%E6%A3%AE")) {
+  if (!importArg.startsWith("--import=file:///") || !importArg.includes("%E5%BC%A0%E4%B8%89")) {
     errors.push(`--import 参数未正确 URI 编码中文字符: ${importArg}`);
   }
 
