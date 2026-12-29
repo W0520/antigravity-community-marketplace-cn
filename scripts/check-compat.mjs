@@ -197,8 +197,22 @@ export function queryMcpServerTools(rootDir, { timeoutMs = 15000 } = {}) {
     let settled = false;
 
     const cleanup = () => {
+      for (const stream of [child.stdin, child.stdout, child.stderr]) {
+        try {
+          stream?.destroy();
+        } catch {
+          // ignore
+        }
+      }
       try {
-        if (!child.killed) child.kill();
+        if (child.exitCode === null && !child.killed) {
+          child.kill("SIGKILL");
+        }
+      } catch {
+        // ignore
+      }
+      try {
+        child.unref();
       } catch {
         // ignore
       }
@@ -489,6 +503,7 @@ async function main() {
     process.exit(1);
   }
   console.log("全部 5 项强制验收门禁通过！");
+  process.exit(0);
 }
 
 function isMainModule() {
