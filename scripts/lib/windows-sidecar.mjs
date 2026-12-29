@@ -51,6 +51,19 @@ export function needsElectronSidecarFallback({
 }
 
 /**
+ * 跨平台路径拼接：传入 Windows 盘符路径（如 Linux CI 下的虚拟路径 C:\Users\张三）时
+ * 使用 path.win32.join，避免在非 Windows 宿主机上拼出混合斜杠。
+ * @param {string} base
+ * @param {...string} segments
+ * @returns {string}
+ */
+function joinPlatformPath(base, ...segments) {
+  return /^[A-Za-z]:\\/.test(base)
+    ? path.win32.join(base, ...segments)
+    : path.join(base, ...segments);
+}
+
+/**
  * 在常见安装位置中探测 Antigravity.exe。
  * @param {object} [options]
  * @param {NodeJS.ProcessEnv} [options.env]
@@ -67,12 +80,12 @@ export function detectAntigravityExecutable({
   if (overridePath) candidates.push(overridePath);
   if (env.ANTIGRAVITY_EXE) candidates.push(env.ANTIGRAVITY_EXE);
   if (env.LOCALAPPDATA) {
-    candidates.push(path.join(env.LOCALAPPDATA, "Programs", "antigravity", "Antigravity.exe"));
-    candidates.push(path.join(env.LOCALAPPDATA, "Programs", "Antigravity", "Antigravity.exe"));
+    candidates.push(joinPlatformPath(env.LOCALAPPDATA, "Programs", "antigravity", "Antigravity.exe"));
+    candidates.push(joinPlatformPath(env.LOCALAPPDATA, "Programs", "Antigravity", "Antigravity.exe"));
   }
   if (env.ProgramFiles) {
-    candidates.push(path.join(env.ProgramFiles, "Antigravity", "Antigravity.exe"));
-    candidates.push(path.join(env.ProgramFiles, "antigravity", "Antigravity.exe"));
+    candidates.push(joinPlatformPath(env.ProgramFiles, "Antigravity", "Antigravity.exe"));
+    candidates.push(joinPlatformPath(env.ProgramFiles, "antigravity", "Antigravity.exe"));
   }
 
   for (const candidate of candidates) {
@@ -100,10 +113,10 @@ export function detectSidecarRegisterLoader({
   if (overridePath) candidates.push(overridePath);
   if (homeDir) {
     candidates.push(
-      path.join(homeDir, ".gemini", "antigravity", "lib", "node_modules", "sidecar_sdk", "register_loader.js")
+      joinPlatformPath(homeDir, ".gemini", "antigravity", "lib", "node_modules", "sidecar_sdk", "register_loader.js")
     );
     candidates.push(
-      path.join(homeDir, ".gemini", "config", "node_modules", "sidecar_sdk", "register_loader.js")
+      joinPlatformPath(homeDir, ".gemini", "config", "node_modules", "sidecar_sdk", "register_loader.js")
     );
   }
 

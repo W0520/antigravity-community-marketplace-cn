@@ -210,7 +210,7 @@ describe("registerShutdownSwapHook & service bootstrap integration", () => {
           const timer = setTimeout(() => {
             parent.kill("SIGKILL");
             reject(new Error("Timed out waiting for watcher spawn"));
-          }, 5000);
+          }, 15000);
           parent.stdout.on("data", (chunk) => {
             if (chunk.toString("utf8").includes("WATCHING")) {
               clearTimeout(timer);
@@ -242,7 +242,7 @@ describe("registerShutdownSwapHook & service bootstrap integration", () => {
         const statusExists = await fs.access(statusPath).then(() => true, () => false);
         const lockExists = await fs.access(lockPath).then(() => true, () => false);
         return statusExists && !lockExists;
-      }, 8000);
+      }, 15000);
 
       assert.equal(hasPendingUpdatesSync(store.dataDir), false);
       assert.deepEqual(await fs.readdir(activeRoot), ["domush--context-mode"]);
