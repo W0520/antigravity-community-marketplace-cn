@@ -227,6 +227,18 @@ function createMarkdownRenderer(opts) {
   const renderer = {
     heading({ tokens, depth }) {
       const level = Math.min(6, Math.max(1, depth));
+      if (
+        typeof opts.headingTranslator === "function" &&
+        Array.isArray(tokens) &&
+        tokens.length > 0 &&
+        tokens.every((tok) => tok.type === "text" && (!tok.tokens || tok.tokens.length === 0))
+      ) {
+        const rawText = tokens.map((tok) => tok.text ?? "").join("");
+        const translated = opts.headingTranslator(rawText, level);
+        if (typeof translated === "string" && translated.length > 0) {
+          return `<h${level} class="md-h${level}">${esc(translated)}</h${level}>\n`;
+        }
+      }
       return `<h${level} class="md-h${level}">${this.parser.parseInline(tokens)}</h${level}>\n`;
     },
     code({ text, lang }) {
@@ -360,17 +372,20 @@ function createMarkdownRenderer(opts) {
 /**
  * Render untrusted Markdown safely to HTML using marked (CommonMark + GFM) with strict sanitization.
  * @param {string} markdown
- * @param {{ linkMode?: "anchor" | "button", repoUrl?: string, sha?: string }} [options]
+ * @param {{ linkMode?: "anchor" | "button", repoUrl?: string, sha?: string, headingTranslator?: ((text: string, level: number) => string | null) | null }} [options]
  * @returns {string}
  */
-export function renderMarkdown(markdown, { linkMode = "anchor", repoUrl = "", sha = "" } = {}) {
+export function renderMarkdown(
+  markdown,
+  { linkMode = "anchor", repoUrl = "", sha = "", headingTranslator = null } = {}
+) {
   if (linkMode !== "anchor" && linkMode !== "button") {
     throw new TypeError(`Invalid renderMarkdown linkMode: "${String(linkMode)}". Expected "anchor" or "button".`);
   }
   const input = String(markdown || "").replaceAll("\0", "").replace(/\r\n?/g, "\n");
   if (!input.trim()) return "";
 
-  const opts = { linkMode, repoUrl, sha };
+  const opts = { linkMode, repoUrl, sha, headingTranslator };
   const { renderer, openHtmlLinks } = createMarkdownRenderer(opts);
   const instance = new Marked({ gfm: true, breaks: false });
   instance.use({ renderer });

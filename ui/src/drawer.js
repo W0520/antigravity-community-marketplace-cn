@@ -23,6 +23,10 @@ export { buildAuditBlocks, buildDrawerFooterHtml, buildOverviewHtml, buildStaged
 // ---------------------------------------------------------------------------
 // Slide-Over Permission-Diff & Security Audit Drawer
 // ---------------------------------------------------------------------------
+function renderDrawerLangButton() {
+  return `<button type="button" class="mp-btn mp-btn-lang mp-drawer-lang" data-toggle-lang title="${esc(t("header.langSwitchTitle"))}" aria-label="${esc(t("header.langSwitchAria"))}">${esc(t("header.langSwitchLabel"))}</button>`;
+}
+
 export function renderDrawer() {
   const container = document.getElementById("drawer-content");
   if (!state.drawer.open) return;
@@ -33,6 +37,7 @@ export function renderDrawer() {
       <div class="mp-drawer-head">
         <button type="button" class="mp-btn mp-drawer-back" data-close-drawer title="${esc(t("drawer.backTitle"))}">&larr; ${esc(t("drawer.back"))}</button>
         <h2 style="margin:0;font-size:15px">${esc(t("drawer.notFoundTitle"))}</h2>
+        ${renderDrawerLangButton()}
       </div>
       <div class="mp-drawer-body"><p>${esc(t("drawer.notFoundBody"))}</p></div>
     `;
@@ -119,6 +124,7 @@ export function renderDrawer() {
           <div class="mp-muted" style="font-size:12px">${esc(summary.id)} &middot; v${esc(summary.version)} &middot; ${esc(license)}</div>
         </div>
       </div>
+      ${renderDrawerLangButton()}
     </div>
 
     <div class="mp-tabs" style="padding:8px 16px;border-bottom:1px solid var(--mp-border)">

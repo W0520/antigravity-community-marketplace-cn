@@ -147,4 +147,135 @@ describe("install.mjs 原地增强安装 / 备份 / 回滚 / 修复 / 卸载 / �
     assert.equal(fs.existsSync(targetDir), false);
     assert.equal(fs.existsSync(backupRoot), true);
   });
+
+  it("暂存/依赖安装阶段失败时，原有 target 完整保留且暂存目录已清理", () => {
+    writeJson(path.join(targetDir, "plugin.json"), { name: "agy-community-marketplace", version: "1.1.4" });
+    fs.writeFileSync(path.join(targetDir, "ORIGINAL_MARKER.txt"), "keep-me", "utf8");
+
+    assert.throws(
+      () =>
+        runInstall({
+          targetDir,
+          backupRoot,
+          sidecarMode: "node",
+          skipDeps: false,
+          runNpmInstallFn: () => ({ ok: false, status: 1, stdout: "", stderr: "mock npm fail" }),
+        }),
+      /暂存目录运行时依赖安装失败.*退出码 1/
+    );
+
+    assert.equal(fs.existsSync(path.join(targetDir, "plugin.json")), true);
+    assert.equal(fs.readFileSync(path.join(targetDir, "ORIGINAL_MARKER.txt"), "utf8"), "keep-me");
+    assert.equal(fs.existsSync(path.join(backupRoot, ".staging")), false);
+  });
+
+  it("切换阶段遇 EPERM / EBUSY 时抛出含错误码与退出 Antigravity 提示的友好中文错误，不含乱码前缀", () => {
+    writeJson(path.join(targetDir, "plugin.json"), { name: "agy-community-marketplace", version: "1.1.4" });
+    fs.writeFileSync(path.join(targetDir, "ORIGINAL_MARKER.txt"), "intact", "utf8");
+
+    for (const code of ["EPERM", "EBUSY"]) {
+      assert.throws(
+        () =>
+          runInstall({
+            targetDir,
+            backupRoot,
+            sidecarMode: "node",
+            skipDeps: true,
+            renameSyncFn: () => {
+              const err = new Error(`${code}: operation not permitted, rename '\\\\?\\C:\\Users\\garbled'`);
+              err.code = code;
+              throw err;
+            },
+          }),
+        (err) => {
+          assert.equal(err.code, code);
+          assert.ok(err.message.includes("退出 Antigravity"), err.message);
+          assert.ok(err.message.includes(code), err.message);
+          assert.ok(err.message.includes(targetDir), err.message);
+          assert.equal(err.message.includes("\\\\?\\"), false, err.message);
+          return true;
+        }
+      );
+      assert.equal(fs.existsSync(path.join(targetDir, "plugin.json")), true);
+      assert.equal(fs.readFileSync(path.join(targetDir, "ORIGINAL_MARKER.txt"), "utf8"), "intact");
+    }
+  });
+
+  it("现有 target 残缺（缺失 plugin.json）时不覆盖完好的 latest.json，并输出中文保护提示", () => {
+    writeJson(path.join(targetDir, "plugin.json"), { name: "agy-community-marketplace", version: "1.1.4" });
+    writeJson(path.join(targetDir, "mcp_config.json"), { mcpServers: { "community-marketplace": { command: "node", args: [] } } });
+    const first = runInstall({ targetDir, backupRoot, sidecarMode: "node", skipDeps: true });
+    const goodBackupId = first.backupId;
+    assert.ok(goodBackupId);
+    assert.equal(readJson(path.join(backupRoot, "latest.json")).backupId, goodBackupId);
+
+    // 模拟半残目录：删除 plugin.json
+    fs.rmSync(path.join(targetDir, "plugin.json"));
+    const repair = runInstall({ targetDir, backupRoot, sidecarMode: "node", skipDeps: true });
+
+    assert.equal(readJson(path.join(backupRoot, "latest.json")).backupId, goodBackupId);
+    assert.ok(repair.warnings.some((w) => w.includes("缺失 plugin.json") && w.includes("latest.json")));
+    assert.equal(fs.existsSync(path.join(targetDir, "plugin.json")), true);
+    assert.ok(readJson(path.join(targetDir, "mcp_config.json")).mcpServers.mp);
+  });
+
+  it("第二步 renameSync 失败时自动回滚原 target；清理 tempOldDir 遇占用仅输出非致命警告", () => {
+    writeJson(path.join(targetDir, "plugin.json"), { name: "agy-community-marketplace", version: "1.1.4" });
+    fs.writeFileSync(path.join(targetDir, "ORIGINAL_MARKER.txt"), "rollback-me", "utf8");
+
+    let calls = 0;
+    assert.throws(
+      () =>
+        runInstall({
+          targetDir,
+          backupRoot,
+          sidecarMode: "node",
+          skipDeps: true,
+          renameSyncFn: (src, dest) => {
+            calls += 1;
+            if (calls === 2) {
+              const err = new Error("EPERM: second rename failed");
+              err.code = "EPERM";
+              throw err;
+            }
+            return fs.renameSync(src, dest);
+          },
+        }),
+      (err) => {
+        assert.ok(err.message.includes("退出 Antigravity"), err.message);
+        assert.ok(err.message.includes("已自动还原"), err.message);
+        return true;
+      }
+    );
+    assert.equal(calls, 3);
+    assert.equal(fs.existsSync(path.join(targetDir, "plugin.json")), true);
+    assert.equal(fs.readFileSync(path.join(targetDir, "ORIGINAL_MARKER.txt"), "utf8"), "rollback-me");
+    assert.equal(fs.existsSync(path.join(backupRoot, ".staging")), false);
+
+    // 清理旧目录时模拟 EBUSY，安装结果仍应成功并包含非致命警告
+    const okRes = runInstall({
+      targetDir,
+      backupRoot,
+      sidecarMode: "node",
+      skipDeps: true,
+      rmSyncFn: (targetPath, opts) => {
+        if (String(targetPath).includes(`${path.sep}old-`)) {
+          const err = new Error("EBUSY: old dir busy");
+          err.code = "EBUSY";
+          throw err;
+        }
+        return fs.rmSync(targetPath, opts);
+      },
+    });
+    assert.ok(okRes.warnings.some((w) => w.includes("EBUSY") && w.includes("手动删除")));
+    assert.equal(fs.existsSync(path.join(targetDir, "plugin.json")), true);
+    assert.ok(readJson(path.join(targetDir, "mcp_config.json")).mcpServers.mp);
+  });
+
+  it("install --dry-run 严格只读，不创建目标目录、备份目录或暂存目录", () => {
+    const res = runInstall({ targetDir, backupRoot, sidecarMode: "node", dryRun: true });
+    assert.equal(res.dryRun, true);
+    assert.equal(fs.existsSync(targetDir), false);
+    assert.equal(fs.existsSync(backupRoot), false);
+  });
 });

@@ -219,6 +219,16 @@
     "releaseNotesMultiSince": "发布说明（自 v{version} 起共 {count} 个更新）",
     "releaseNotesMulti": "发布说明（共 {count} 个版本）",
     "releaseNotesSingle": "发布说明（{ref}）",
+    "releaseNotesSections": {
+      "added": "新增",
+      "improved": "改进",
+      "fixed": "修复",
+      "changed": "变更",
+      "removed": "移除",
+      "deprecated": "已弃用",
+      "security": "安全",
+      "breaking": "破坏性变更"
+    },
     "noReleaseNotes": "此版本未提供发布说明。",
     "downgradeWarningTitle": "降级警告：本地版本高于注册表",
     "downgradeWarningBodyPart1": "本地已安装版本（",

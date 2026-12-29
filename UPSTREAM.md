@@ -11,7 +11,7 @@
 | 公共注册表 | `https://domush.github.io/antigravity-plugin-registry` |
 | 当前基准版本 | `v1.1.5` |
 | 基准 Commit SHA | `e60f5627305e56be24f8395817c602e389e1b0d0` |
-| 当前中文版本号 | `v1.1.5-cn.1` |
+| 当前中文版本号 | `v1.1.5-cn.2` |
 | 安装策略 | 原地增强（覆盖前自动备份到 `~/.gemini/config/plugin-backups/agy-community-marketplace/`） |
 
 ## 2. 已应用的最小化补丁清单
@@ -20,6 +20,7 @@
 | :--- | :--- | :--- |
 | [patches/001-mcp-short-server-key.md](patches/001-mcp-short-server-key.md) | `mcp_config.json`, `tests/config-normalization-and-version.test.mjs` | 将 MCP server key 由 `community-marketplace` 缩短为 `mp`，使 11 个工具全限定名长度降至 47–58 字符（满足 `<= 64` 硬上限）。 |
 | [patches/002-windows-sidecar-fallback.md](patches/002-windows-sidecar-fallback.md) | `scripts/lib/windows-sidecar.mjs`, `scripts/install.mjs`, `tests/cn-compat.test.mjs` | 安装/修复时自动探测 Windows 非 ASCII 或含空格路径，生成 `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` + URI 编码 `--import=file:///...` 配置；仓库默认 `sidecar.json` 保持纯净跨平台默认值。 |
+| 宿主静态显示标题中文化 | `plugin.json`, `sidecars/marketplace/sidecar.json`, `server/index.mjs`, `tests/sidecar-server.test.mjs` | 仅将面向用户的 6 处显示标题统一改为 `社区插件`（`plugin.json:name = "agy-community-marketplace"` 内部标识不变）；宿主静态清单标题不受侧边栏内嵌 `en-US` 语言切换开关影响。 |
 
 ## 3. 原地增强与 `mp_self_update` 注意事项
 

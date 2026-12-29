@@ -208,6 +208,7 @@ select:focus-visible {
   font-weight: 600;
   white-space: nowrap;
   min-width: 44px;
+  flex-shrink: 0;
 }
 
 .mp-project-pill {

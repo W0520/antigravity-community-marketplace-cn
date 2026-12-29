@@ -5,7 +5,9 @@ import path from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runI18nChecks } from "../scripts/check-i18n.mjs";
-import { buildAuditBlocks, buildDrawerFooterHtml } from "../ui/src/drawer-sections.js";
+import { renderDrawer } from "../ui/src/drawer.js";
+import { buildAuditBlocks, buildDrawerFooterHtml, buildOverviewHtml } from "../ui/src/drawer-sections.js";
+import { renderMarkdown } from "../ui/src/markdown.js";
 import {
   computePermissionDiff,
   getFilteredPlugins,
@@ -415,6 +417,115 @@ describe("scripts/check-i18n.mjs 门禁脚本验证", () => {
       assert.match(check5.detail, /header\.alsoMissing/);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("发布说明小标题白名单映射与抽屉语言切换按钮", () => {
+  it("仅在 zh-CN 下按精确白名单翻译发布说明小标题，不影响正文、非白名单标题及 README", () => {
+    const summary = {
+      id: "acme/notes-demo",
+      name: "Notes Demo",
+      version: "1.2.0",
+      security: { riskTier: "low", capabilities: [] },
+    };
+    const detail = {
+      release: { ref: "v1.2.0", sha: "a".repeat(40) },
+      latestReleaseNotes: [
+        "### Added",
+        "- Keep `Added` literal in body text.",
+        "### Improved:",
+        "### fixed：",
+        "### CHANGED",
+        "### Removed",
+        "### Deprecated",
+        "### Security",
+        "### Breaking",
+        "### Breaking Changes:",
+        "### Custom Notes",
+      ].join("\n"),
+      readmeMarkdown: "### Added\nReadme body stays verbatim.",
+    };
+
+    setLocale("zh-CN", { persist: false });
+    const zhHtml = buildOverviewHtml(summary, detail, "1.1.0");
+    assert.ok(zhHtml.includes('<h3 class="md-h3">新增</h3>'));
+    assert.ok(zhHtml.includes('<h3 class="md-h3">改进</h3>'));
+    assert.ok(zhHtml.includes('<h3 class="md-h3">修复</h3>'));
+    assert.ok(zhHtml.includes('<h3 class="md-h3">变更</h3>'));
+    assert.ok(zhHtml.includes('<h3 class="md-h3">移除</h3>'));
+    assert.ok(zhHtml.includes('<h3 class="md-h3">已弃用</h3>'));
+    assert.ok(zhHtml.includes('<h3 class="md-h3">安全</h3>'));
+    assert.ok(zhHtml.includes('<h3 class="md-h3">破坏性变更</h3>'));
+    assert.ok(zhHtml.includes('<h3 class="md-h3">Custom Notes</h3>'));
+    assert.ok(zhHtml.includes('<code class="md-code">Added</code>'));
+    // README 面板中的 ### Added 必须保持英文原样
+    const readmePart = zhHtml.split("<h3>README</h3>")[1] || "";
+    assert.ok(readmePart.includes('<h3 class="md-h3">Added</h3>'));
+
+    setLocale("en-US", { persist: false });
+    const enHtml = buildOverviewHtml(summary, detail, "1.1.0");
+    assert.ok(enHtml.includes('<h3 class="md-h3">Added</h3>'));
+    assert.ok(enHtml.includes('<h3 class="md-h3">Improved:</h3>'));
+    assert.ok(enHtml.includes('<h3 class="md-h3">Breaking Changes:</h3>'));
+    assert.equal(enHtml.includes('<h3 class="md-h3">新增</h3>'), false);
+  });
+
+  it("renderMarkdown 的 headingTranslator 返回值经过 HTML 转义", () => {
+    const html = renderMarkdown("### Added", {
+      headingTranslator: () => '<script>alert("x")</script>&test',
+    });
+    assert.equal(html.includes("<script>"), false);
+    assert.ok(html.includes("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;&amp;test"));
+  });
+
+  it("renderDrawer 在头部渲染 data-toggle-lang 且不重复 btn-lang-toggle ID，切换语言保留当前 subTab", () => {
+    const prevDoc = globalThis.document;
+    const prevCatalog = state.catalog;
+    const prevDrawer = { ...state.drawer };
+    const drawerContent = { innerHTML: "" };
+    globalThis.document = {
+      getElementById(id) {
+        return id === "drawer-content" ? drawerContent : null;
+      },
+    };
+    try {
+      state.catalog = {
+        plugins: [
+          {
+            id: "acme/drawer-lang",
+            name: "Drawer Lang",
+            version: "1.0.0",
+            security: { riskTier: "low", capabilities: [] },
+          },
+        ],
+      };
+      state.drawer = {
+        open: true,
+        pluginId: "acme/drawer-lang",
+        subTab: "audit",
+        pendingAction: null,
+        loading: false,
+        detail: { detail: { securityReport: { findings: [], capabilities: [] } }, liveCollisions: [], preflight: null },
+        error: null,
+        actionError: null,
+      };
+
+      setLocale("zh-CN", { persist: false });
+      renderDrawer();
+      assert.ok(drawerContent.innerHTML.includes("data-toggle-lang"));
+      assert.equal(drawerContent.innerHTML.includes('id="btn-lang-toggle"'), false);
+      assert.ok(drawerContent.innerHTML.includes(">EN</button>"));
+      assert.ok(drawerContent.innerHTML.includes('class="mp-tab is-active" data-drawer-tab="audit"'));
+
+      setLocale("en-US", { persist: false });
+      renderDrawer();
+      assert.ok(drawerContent.innerHTML.includes(">中文</button>"));
+      assert.ok(drawerContent.innerHTML.includes('class="mp-tab is-active" data-drawer-tab="audit"'));
+    } finally {
+      globalThis.document = prevDoc;
+      state.catalog = prevCatalog;
+      state.drawer = prevDrawer;
     }
   });
 });

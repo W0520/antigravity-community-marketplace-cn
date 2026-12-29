@@ -11,7 +11,7 @@ import {
   severityDescription,
   severityLabel,
 } from "./helpers.js";
-import { t } from "./i18n.js";
+import { getLocale, t } from "./i18n.js";
 import { renderMarkdown } from "./markdown.js";
 
 function scopeLowerLabel(scope) {
@@ -68,12 +68,47 @@ function resolveDrawerMeta(summary, detail) {
   return { release, repoUrl, npm };
 }
 
+/**
+ * Translate structured CHANGELOG section headings in zh-CN only via exact allowlist.
+ * Keeps all other headings, body text, links, and code snippets untouched.
+ */
+export function translateReleaseNotesHeading(rawText) {
+  if (getLocale() !== "zh-CN") return null;
+  const normalized = String(rawText || "")
+    .trim()
+    .replace(/[:：]\s*$/, "")
+    .trim()
+    .toLowerCase();
+  switch (normalized) {
+    case "added":
+      return t("drawer.releaseNotesSections.added");
+    case "improved":
+      return t("drawer.releaseNotesSections.improved");
+    case "fixed":
+      return t("drawer.releaseNotesSections.fixed");
+    case "changed":
+      return t("drawer.releaseNotesSections.changed");
+    case "removed":
+      return t("drawer.releaseNotesSections.removed");
+    case "deprecated":
+      return t("drawer.releaseNotesSections.deprecated");
+    case "security":
+      return t("drawer.releaseNotesSections.security");
+    case "breaking":
+    case "breaking changes":
+      return t("drawer.releaseNotesSections.breaking");
+    default:
+      return null;
+  }
+}
+
 function buildReleaseNotesPanel(summary, detail, installedVersion = "", { alwaysShow = false } = {}) {
   const { release, repoUrl } = resolveDrawerMeta(summary, detail);
   const mdOpts = {
     linkMode: "button",
     repoUrl,
     sha: release.sha || "",
+    headingTranslator: translateReleaseNotesHeading,
   };
   const notesMarkdown = detail?.releaseNotesSinceInstalled || detail?.latestReleaseNotes || "";
   const releaseNotesHtml = notesMarkdown ? renderMarkdown(notesMarkdown, mdOpts) : "";

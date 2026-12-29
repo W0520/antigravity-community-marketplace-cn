@@ -192,7 +192,7 @@ function bindEvents() {
 
   document.getElementById("btn-refresh").addEventListener("click", () => loadBootstrap(true));
 
-  document.getElementById("btn-lang-toggle")?.addEventListener("click", () => {
+  function toggleInterfaceLocale() {
     const nextLocale = getLocale() === "zh-CN" ? "en-US" : "zh-CN";
     setLocale(nextLocale);
     applyStaticTranslations();
@@ -200,7 +200,9 @@ function bindEvents() {
     populateProjectSelector();
     render();
     if (state.drawer.open) renderDrawer();
-  });
+  }
+
+  document.getElementById("btn-lang-toggle")?.addEventListener("click", toggleInterfaceLocale);
 
   const loadMoreBar = document.getElementById("load-more-bar");
   if (loadMoreBar) {
@@ -340,6 +342,8 @@ function bindEvents() {
     if (!btn) return;
     if (btn.hasAttribute("data-close-drawer")) {
       closeDrawer();
+    } else if (btn.hasAttribute("data-toggle-lang")) {
+      toggleInterfaceLocale();
     } else if (btn.dataset.drawerTab) {
       state.drawer.subTab = btn.dataset.drawerTab;
       renderDrawer();

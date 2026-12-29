@@ -219,6 +219,16 @@
     "releaseNotesMultiSince": "Release Notes ({count} updates since v{version})",
     "releaseNotesMulti": "Release Notes ({count} releases)",
     "releaseNotesSingle": "Release Notes ({ref})",
+    "releaseNotesSections": {
+      "added": "Added",
+      "improved": "Improved",
+      "fixed": "Fixed",
+      "changed": "Changed",
+      "removed": "Removed",
+      "deprecated": "Deprecated",
+      "security": "Security",
+      "breaking": "Breaking Changes"
+    },
     "noReleaseNotes": "No release notes provided for this release.",
     "downgradeWarningTitle": "Downgrade Warning: Local Version Ahead",
     "downgradeWarningBodyPart1": "The locally installed version (",

@@ -152,10 +152,11 @@ function validateSourceBundle(sourceDir) {
   }
 }
 
-function createBackupSnapshot({ targetDir, backupRoot, reason = "install" }) {
+function createBackupSnapshot({ targetDir, backupRoot, reason = "install", updateLatest = true }) {
   const backupId = formatBackupId();
   const backupDir = path.join(backupRoot, backupId);
   const snapshotDir = path.join(backupDir, "plugin");
+  const intact = isTargetInstallIntact(targetDir);
 
   fs.mkdirSync(backupDir, { recursive: true });
   copyDirectoryRecursive(targetDir, snapshotDir);
@@ -177,17 +178,20 @@ function createBackupSnapshot({ targetDir, backupRoot, reason = "install" }) {
     sourcePath: targetDir,
     snapshotDir,
     previousVersion,
+    intact,
     hadMcpConfig: fs.existsSync(path.join(targetDir, "mcp_config.json")),
     hadSidecarConfig: fs.existsSync(path.join(targetDir, "sidecars", "marketplace", "sidecar.json")),
   };
 
   writeJsonUtf8(path.join(backupDir, "backup-manifest.json"), manifest);
-  writeJsonUtf8(path.join(backupRoot, "latest.json"), {
-    backupId,
-    createdAt: manifest.createdAt,
-    manifestPath: path.join(backupDir, "backup-manifest.json"),
-    snapshotDir,
-  });
+  if (updateLatest) {
+    writeJsonUtf8(path.join(backupRoot, "latest.json"), {
+      backupId,
+      createdAt: manifest.createdAt,
+      manifestPath: path.join(backupDir, "backup-manifest.json"),
+      snapshotDir,
+    });
+  }
 
   return manifest;
 }
@@ -243,6 +247,63 @@ function filesEqual(fileA, fileB) {
   return fs.readFileSync(fileA).equals(fs.readFileSync(fileB));
 }
 
+function isLockBusyError(err) {
+  return err?.code === "EPERM" || err?.code === "EBUSY" || err?.code === "EACCES";
+}
+
+function buildFriendlyLockError(err, targetDir, actionLabel, extraHint = "") {
+  const code = err?.code || "LOCKED";
+  const suffix = extraHint ? ` ${extraHint}` : "";
+  const wrapped = new Error(
+    `${actionLabel}失败（${code}）：目标目录 ${targetDir} 可能正被占用。` +
+      `请先完全退出 Antigravity（含系统托盘与后台 Sidecar 进程），确认无占用后重试。${suffix}`,
+    { cause: err }
+  );
+  wrapped.code = code;
+  return wrapped;
+}
+
+function isPathInside(candidatePath, parentDir) {
+  const rel = path.relative(path.resolve(parentDir), path.resolve(candidatePath));
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+function resolveStagingBaseDir(resolvedTarget, resolvedBackupRoot) {
+  const pluginsDir = path.dirname(resolvedTarget);
+  const targetRoot = path.parse(resolvedTarget).root.toLowerCase();
+  const backupRoot = path.parse(resolvedBackupRoot).root.toLowerCase();
+
+  if (targetRoot === backupRoot && !isPathInside(resolvedBackupRoot, pluginsDir)) {
+    return path.join(resolvedBackupRoot, ".staging");
+  }
+  return path.join(path.dirname(pluginsDir), ".agy-install-staging");
+}
+
+function isTargetInstallIntact(targetDir) {
+  return fs.existsSync(path.join(targetDir, "plugin.json"));
+}
+
+function readExistingLatestBackupId(backupRoot) {
+  const latestPath = path.join(backupRoot, "latest.json");
+  if (!fs.existsSync(latestPath)) return null;
+  try {
+    return readJsonUtf8(latestPath).backupId || null;
+  } catch {
+    return null;
+  }
+}
+
+function removeDirQuietly(dirPath, rmSyncFn = fs.rmSync) {
+  if (!dirPath) return;
+  try {
+    if (fs.existsSync(dirPath)) {
+      rmSyncFn(dirPath, { recursive: true, force: true });
+    }
+  } catch {
+    // 尽力清理暂存目录，不覆盖主错误
+  }
+}
+
 /**
  * 原地增强安装（覆盖前自动备份到插件目录之外）。
  */
@@ -259,6 +320,9 @@ export function runInstall({
   homeDir = os.homedir(),
   env = process.env,
   existsSyncFn = fs.existsSync,
+  renameSyncFn = fs.renameSync,
+  rmSyncFn = fs.rmSync,
+  runNpmInstallFn = runNpmInstallProd,
 } = {}) {
   validateSourceBundle(sourceDir);
 
@@ -284,6 +348,7 @@ export function runInstall({
   const targetExists = fs.existsSync(resolvedTarget);
   let backupManifest = null;
   let depsResult = { skipped: true, ok: true, reason: "skipDeps" };
+  const warnings = [...sidecarResult.warnings];
 
   if (dryRun) {
     return {
@@ -295,65 +360,185 @@ export function runInstall({
       wouldBackup: targetExists,
       sidecarModeApplied: sidecarResult.modeApplied,
       sidecarReason: sidecarResult.reason,
-      warnings: sidecarResult.warnings,
+      warnings,
     };
   }
 
+  let rollbackBackupId = null;
   if (targetExists) {
-    backupManifest = createBackupSnapshot({
-      targetDir: resolvedTarget,
-      backupRoot: resolvedBackupRoot,
-      reason: "install",
-    });
+    const targetIntact = isTargetInstallIntact(resolvedTarget);
+    if (targetIntact) {
+      backupManifest = createBackupSnapshot({
+        targetDir: resolvedTarget,
+        backupRoot: resolvedBackupRoot,
+        reason: "install",
+        updateLatest: true,
+      });
+      rollbackBackupId = backupManifest.backupId;
+    } else {
+      const existingLatestId = readExistingLatestBackupId(resolvedBackupRoot);
+      backupManifest = createBackupSnapshot({
+        targetDir: resolvedTarget,
+        backupRoot: resolvedBackupRoot,
+        reason: "install-incomplete",
+        updateLatest: false,
+      });
+      rollbackBackupId = existingLatestId || backupManifest.backupId;
+      warnings.push(
+        existingLatestId
+          ? `检测到现有目标目录缺失 plugin.json（疑似残缺安装），已单独留存现场快照 ${backupManifest.backupId}，并跳过更新 latest.json 以保护原有完好备份 ${existingLatestId}。如需回滚至完好版本，可执行：node scripts/install.mjs rollback --backup ${existingLatestId}`
+          : `检测到现有目标目录缺失 plugin.json（疑似残缺安装），已单独留存现场快照 ${backupManifest.backupId}，未更新 latest.json。本次将继续从暂存目录干净修复安装。`
+      );
+    }
   }
 
   const prevLockPath = path.join(resolvedTarget, "package-lock.json");
   const nextLockPath = path.join(resolvedSource, "package-lock.json");
   const lockChanged = !filesEqual(prevLockPath, nextLockPath);
-  const hadNodeModules = fs.existsSync(path.join(resolvedTarget, "node_modules"));
+  const prevNodeModules = path.join(resolvedTarget, "node_modules");
+  const hadNodeModules = fs.existsSync(prevNodeModules);
 
-  // 若目标目录已存在，清理除 node_modules 外的旧文件，避免残留上游废弃文件
-  if (targetExists) {
-    for (const entry of fs.readdirSync(resolvedTarget, { withFileTypes: true })) {
-      if (entry.name === "node_modules") continue;
-      fs.rmSync(path.join(resolvedTarget, entry.name), { recursive: true, force: true });
+  const stagingBaseDir = resolveStagingBaseDir(resolvedTarget, resolvedBackupRoot);
+  const stagingDir = path.join(stagingBaseDir, `install-${formatBackupId()}`);
+  let tempOldDir = null;
+
+  try {
+    fs.mkdirSync(stagingDir, { recursive: true });
+
+    for (const file of RUNTIME_FILES) {
+      fs.copyFileSync(path.join(resolvedSource, file), path.join(stagingDir, file));
     }
-  } else {
-    fs.mkdirSync(resolvedTarget, { recursive: true });
-  }
+    for (const dir of RUNTIME_DIRS) {
+      copyDirectoryRecursive(path.join(resolvedSource, dir), path.join(stagingDir, dir));
+    }
+    const stagedUiBundle = path.join(stagingDir, UI_BUNDLE_REL);
+    fs.mkdirSync(path.dirname(stagedUiBundle), { recursive: true });
+    fs.copyFileSync(path.join(resolvedSource, UI_BUNDLE_REL), stagedUiBundle);
 
-  for (const file of RUNTIME_FILES) {
-    fs.copyFileSync(path.join(resolvedSource, file), path.join(resolvedTarget, file));
-  }
-  for (const dir of RUNTIME_DIRS) {
-    copyDirectoryRecursive(path.join(resolvedSource, dir), path.join(resolvedTarget, dir));
-  }
-  const destUiBundle = path.join(resolvedTarget, UI_BUNDLE_REL);
-  fs.mkdirSync(path.dirname(destUiBundle), { recursive: true });
-  fs.copyFileSync(path.join(resolvedSource, UI_BUNDLE_REL), destUiBundle);
-
-  // 写入短 server key mcp_config.json 与环境适配 sidecar.json
-  writeJsonUtf8(path.join(resolvedTarget, "mcp_config.json"), mcpResult.config);
-  writeJsonUtf8(
-    path.join(resolvedTarget, "sidecars", "marketplace", "sidecar.json"),
-    sidecarResult.config
-  );
-
-  if (!skipDeps && (!hadNodeModules || lockChanged)) {
-    const installRes = runNpmInstallProd(resolvedTarget);
-    depsResult = { skipped: false, ...installRes };
-  } else if (skipDeps) {
-    depsResult = { skipped: true, ok: true, reason: "--skip-deps" };
-  } else {
-    depsResult = { skipped: true, ok: true, reason: "node_modules 已存在且 package-lock.json 未变更" };
-  }
-
-  const warnings = [...sidecarResult.warnings];
-  if (!depsResult.ok) {
-    warnings.push(
-      `运行时依赖安装失败（退出码 ${depsResult.status}），但原有备份已安全保留。` +
-        `可在目标目录手动执行 npm ci --omit=dev。`
+    // 写入短 server key mcp_config.json 与按最终目标路径 resolvedTarget 适配的 sidecar.json
+    writeJsonUtf8(path.join(stagingDir, "mcp_config.json"), mcpResult.config);
+    writeJsonUtf8(
+      path.join(stagingDir, "sidecars", "marketplace", "sidecar.json"),
+      sidecarResult.config
     );
+
+    // 在暂存目录完成依赖准备；失败时不切换，保证原目标目录完整保留
+    if (skipDeps) {
+      depsResult = { skipped: true, ok: true, reason: "--skip-deps" };
+    } else if (hadNodeModules && !lockChanged) {
+      try {
+        copyDirectoryRecursive(prevNodeModules, path.join(stagingDir, "node_modules"));
+      } catch (err) {
+        if (isLockBusyError(err)) {
+          throw buildFriendlyLockError(err, resolvedTarget, "复用现有 node_modules 失败", "原目标插件目录保持完好。");
+        }
+        throw err;
+      }
+      depsResult = { skipped: true, ok: true, reason: "node_modules 已存在且 package-lock.json 未变更" };
+    } else {
+      const installRes = runNpmInstallFn(stagingDir);
+      depsResult = { skipped: false, ...installRes };
+      if (!depsResult.ok) {
+        const detail = (depsResult.stderr || depsResult.stdout || "").trim().slice(0, 400);
+        throw new Error(
+          `暂存目录运行时依赖安装失败（退出码 ${depsResult.status}），已中止切换并完整保留原目标目录 ${resolvedTarget}。` +
+            `${detail ? ` 详情: ${detail}` : ""}`
+        );
+      }
+    }
+
+    // 原子切换至目标目录
+    fs.mkdirSync(path.dirname(resolvedTarget), { recursive: true });
+
+    if (targetExists) {
+      tempOldDir = path.join(stagingBaseDir, `old-${formatBackupId()}`);
+      try {
+        renameSyncFn(resolvedTarget, tempOldDir);
+      } catch (err) {
+        if (isLockBusyError(err)) {
+          throw buildFriendlyLockError(err, resolvedTarget, "切换目标插件目录", "原目标插件目录保持完好。");
+        }
+        if (err?.code === "EXDEV") {
+          const exdevErr = new Error(
+            `切换目标插件目录失败（EXDEV）：暂存目录与目标目录 ${resolvedTarget} 不在同一盘符，无法原子切换；原目标目录保持完好。`,
+            { cause: err }
+          );
+          exdevErr.code = "EXDEV";
+          throw exdevErr;
+        }
+        throw err;
+      }
+
+      try {
+        renameSyncFn(stagingDir, resolvedTarget);
+      } catch (err) {
+        let restored = false;
+        try {
+          if (fs.existsSync(tempOldDir) && !fs.existsSync(resolvedTarget)) {
+            renameSyncFn(tempOldDir, resolvedTarget);
+            restored = true;
+          }
+        } catch {
+          restored = false;
+        }
+
+        if (restored) {
+          if (isLockBusyError(err)) {
+            throw buildFriendlyLockError(err, resolvedTarget, "写入新插件目录", "已自动还原原有插件目录。");
+          }
+          const wrapped = new Error(
+            `写入新插件目录失败（${err?.code || "ERROR"}），已自动还原原有插件目录 ${resolvedTarget}：${err.message}`,
+            { cause: err }
+          );
+          wrapped.code = err?.code;
+          throw wrapped;
+        }
+
+        throw new Error(
+          `写入新插件目录失败（${err?.code || "ERROR"}），且自动还原原目录失败。` +
+            `原有目录仍保留在 ${tempOldDir}，请手动移回 ${resolvedTarget}` +
+            `${rollbackBackupId ? `，或执行：node scripts/install.mjs rollback --backup ${rollbackBackupId}` : ""}。`,
+          { cause: err }
+        );
+      }
+
+      // 新安装已就位，清理旧目录（若仅因占用失败只记录非致命提示）
+      try {
+        rmSyncFn(tempOldDir, { recursive: true, force: true });
+      } catch (cleanErr) {
+        warnings.push(
+          `新版本已成功安装，但旧目录临时副本清理失败（${cleanErr?.code || "ERROR"}）：${tempOldDir}。` +
+            `请在退出 Antigravity 后手动删除该临时目录。`
+        );
+      }
+    } else {
+      try {
+        renameSyncFn(stagingDir, resolvedTarget);
+      } catch (err) {
+        if (isLockBusyError(err)) {
+          throw buildFriendlyLockError(err, resolvedTarget, "安装插件目录");
+        }
+        if (err?.code === "EXDEV") {
+          try {
+            copyDirectoryRecursive(stagingDir, resolvedTarget);
+          } catch (copyErr) {
+            removeDirQuietly(resolvedTarget, rmSyncFn);
+            throw copyErr;
+          }
+        } else {
+          throw err;
+        }
+      }
+    }
+  } finally {
+    removeDirQuietly(stagingDir, rmSyncFn);
+    try {
+      if (fs.existsSync(stagingBaseDir) && fs.readdirSync(stagingBaseDir).length === 0) {
+        fs.rmdirSync(stagingBaseDir);
+      }
+    } catch {
+      // 忽略空暂存根目录清理失败
+    }
   }
 
   return {
@@ -369,8 +554,8 @@ export function runInstall({
     warnings,
     notices: [
       "当前为原地增强模式：请避免在侧边栏误点击上游内置的「Update Now（mp_self_update）」，以免上游包覆盖本中文/兼容性补丁。",
-      backupManifest
-        ? `如需回滚至原版，可执行：node scripts/install.mjs rollback --backup ${backupManifest.backupId}`
+      rollbackBackupId
+        ? `如需回滚至原版，可执行：node scripts/install.mjs rollback --backup ${rollbackBackupId}`
         : "首次安装无历史备份可回滚。",
     ],
   };
@@ -422,7 +607,14 @@ export function runRollback({
   const hadExisting = fs.existsSync(resolvedTarget);
 
   if (hadExisting) {
-    fs.renameSync(resolvedTarget, tempOldDir);
+    try {
+      fs.renameSync(resolvedTarget, tempOldDir);
+    } catch (err) {
+      if (isLockBusyError(err)) {
+        throw buildFriendlyLockError(err, resolvedTarget, "回滚切换目标插件目录");
+      }
+      throw err;
+    }
   }
 
   try {
@@ -537,7 +729,14 @@ export function runUninstall({
   const existed = fs.existsSync(resolvedTarget);
 
   if (!dryRun && existed) {
-    fs.rmSync(resolvedTarget, { recursive: true, force: true });
+    try {
+      fs.rmSync(resolvedTarget, { recursive: true, force: true });
+    } catch (err) {
+      if (isLockBusyError(err)) {
+        throw buildFriendlyLockError(err, resolvedTarget, "卸载目标插件目录");
+      }
+      throw err;
+    }
   }
 
   return {

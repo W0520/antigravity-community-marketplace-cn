@@ -2,6 +2,23 @@
 
 All notable changes to `antigravity-community-marketplace` will be documented in this file.
 
+## [1.1.5-cn.2] - 2026-12-29 (基于上游 v1.1.5)
+
+> 本节记录中文分支基于上游 `Domush/antigravity-community-marketplace` `v1.1.5`（commit `e60f5627305e56be24f8395817c602e389e1b0d0`）的中文化体验完善与安装器原子切换加固。清单文件（`package.json`、`plugin.json`、`package-lock.json`）继续锚定上游 `"1.1.5"`，`plugin.json` 内部 `"name"` 保持 `"agy-community-marketplace"`。
+
+### 新增与改进
+- **宿主显示标题中文化**：将 `plugin.json`（`displayName`）、`sidecars/marketplace/sidecar.json`（3 处标题字段）及 `server/index.mjs`（`open_marketplace` 两处 `entrypoints[].title`）统一显示为 `社区插件`（保留内部标识与安全校验不变，同步更新 `tests/sidecar-server.test.mjs`）。
+- **发布说明结构化小标题映射**：为 `ui/src/markdown.js` 增加可选 `headingTranslator` 回调并经 HTML 转义；仅在详情抽屉「发布说明」渲染层（`zh-CN`）按精确白名单将 `Added` / `Improved` / `Fixed` / `Changed` / `Removed` / `Deprecated` / `Security` / `Breaking` / `Breaking Changes` 映射为中文（`en-US` 原样返回，不触碰 README 正文、代码块或安全审计证据）。
+- **窄栏与详情抽屉内语言切换（3A + 3B）**：优化窄栏（`<= 520px`）顶栏操作区排布防挤压，并在详情抽屉头部新增 `data-toggle-lang` 一键中/英切换按钮（切换时保持当前插件抽屉与激活 Tab 不关闭，即时刷新抽屉文案与发布说明小标题）。
+- **词典与测试基线提升**：对称词典增至 **335** 个叶子 key（19 条核心术语、271 处源码引用零硬编码中文），新增发布说明映射与抽屉语言切换回归测试。
+
+### 修复
+- **加固安装器原子暂存与切换（防删残）**：重构 `scripts/install.mjs` 的 `runInstall`，将运行文件复制、按最终目标路径计算的 URI 编码补丁写入与按需 `npm ci --omit=dev` 前置到同盘符且位于 `plugins/` 之外的暂存目录；改用两步 `renameSync` 切换（第二步失败自动回滚原目录，清理旧目录遇占用仅输出非致命警告）。
+- **保护有效备份指针 `latest.json`**：备份现有目录前校验 `plugin.json` 完整性，若检测到残缺目录则单独留存现场快照而不覆盖原有完好 `latest.json`。
+- **友好中文占用报错与回归测试**：捕获 `EPERM` / `EBUSY` / `EACCES` 时输出包含「完全退出 Antigravity（含系统托盘与后台 Sidecar 进程）」与原始错误码的清晰中文提示（消除 Windows 非 ASCII 路径乱码），并在 `tests/cn-installer.test.mjs` 新增 5 条原子切换、回滚、残缺快照保护与 `--dry-run` 回归测试。
+
+---
+
 ## [1.1.5-cn.1] - 2026-12-29 (基于上游 v1.1.5)
 
 > 本节记录中文分支基于上游 `Domush/antigravity-community-marketplace` `v1.1.5`（commit `e60f5627305e56be24f8395817c602e389e1b0d0`）的同步更新。清单文件（`package.json`、`plugin.json`、`package-lock.json`）已同步锚定上游 `1.1.5` 以守住版本一致性测试。

@@ -388,8 +388,10 @@
   }
 
   .mp-header-actions {
-    width: auto;
-    justify-content: flex-end;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   .mp-project-pill {

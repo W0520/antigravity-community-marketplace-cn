@@ -45,6 +45,11 @@
   flex-shrink: 0;
 }
 
+.mp-drawer-lang {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .mp-drawer-ident {
   display: flex;
   align-items: center;

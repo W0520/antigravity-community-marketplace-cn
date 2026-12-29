@@ -65,12 +65,12 @@ test("sidecars/marketplace/sidecar.json matches Antigravity Aux Pane sidecar sch
   assert.equal(manifest.restart_policy, "always");
   assert.equal(manifest.has_web_ui, true);
   assert.equal(manifest.agent_permissions?.allows_user_interactions, true);
-  assert.equal(manifest.ui_config?.display_name, "Community Plugins");
+  assert.equal(manifest.ui_config?.display_name, "社区插件");
   assert.ok(Array.isArray(manifest.ui_config?.views) && manifest.ui_config.views.length === 1);
   assert.deepEqual(manifest.ui_config.views[0], {
     path: "/",
     entrypoint: "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
-    title: "Community Plugins",
+    title: "社区插件",
   });
 });
 

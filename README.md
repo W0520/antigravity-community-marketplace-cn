@@ -4,7 +4,7 @@
 
 英文简介请参见 [README.en.md](README.en.md) · 上游跟踪与补丁清单请参见 [UPSTREAM.md](UPSTREAM.md) · 贡献规范请参见 [CONTRIBUTING.md](CONTRIBUTING.md) · 变更记录请参见 [CHANGELOG.md](CHANGELOG.md)。
 
-> **当前版本状态**：当前最新中文版本为 **`v1.1.5-cn.1`**（同步上游 `v1.1.5`，修复卡片操作下拉菜单裁切并将推荐排序实时对齐公开 Web 注册表）。清单文件（`package.json`、`plugin.json`、`package-lock.json`）锚定上游 `1.1.5` 以守住版本一致性测试；中文 Release 采用 `<上游版本>-cn.<中文修订号>` 规范。
+> **当前版本状态**：当前最新中文版本为 **`v1.1.5-cn.2`**（同步上游 `v1.1.5`，补充宿主显示标题「社区插件」、发布说明结构化小标题映射、窄栏与抽屉内语言切换，以及安装器同盘符外部暂存与原子切换加固）。清单文件（`package.json`、`plugin.json`、`package-lock.json`）锚定上游 `1.1.5` 以守住版本一致性测试；中文 Release 采用 `<上游版本>-cn.<中文修订号>` 规范。
 
 ---
 
@@ -14,7 +14,7 @@
    - 将 `mcp_config.json` 中的 server key 由 `community-marketplace` 缩短为 `mp`，11 个 MCP 工具全限定名长度由 **66–77 字符**降至 **47–58 字符**（严格满足 Antigravity `^[a-zA-Z0-9_-]{1,64}$` 硬上限）。
    - 安装或修复时自动识别 Windows 含非 ASCII 字符或空格的用户目录（如 `C:\Users\张三`），切换为 `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` + 标准 URI 编码的 `--import=file:///...`，解决 `"command": "node"` 反复崩溃报错 `'t' is not recognized` 的问题。
 2. **全界面简体中文与中英双语搜索**
-   - 独立维护 `i18n/zh-CN.json`、`i18n/en-US.json`（327 条 100% 对称词条）、`i18n/glossary.json`（19 条核心术语）与 `i18n/search-aliases.json` 双语别名表。
+   - 独立维护 `i18n/zh-CN.json`、`i18n/en-US.json`（335 条 100% 对称词条）、`i18n/glossary.json`（19 条核心术语）与 `i18n/search-aliases.json` 双语别名表。
    - 支持侧边栏顶栏一键中/英切换（支持 `localStorage` 记忆及 `?lang=zh-CN|en-US` 白名单），搜索框同时匹配英文原名/描述与中文别名（覆盖分类、关键词、风险等级、能力标签与精选插件别名，短 ASCII 词带严格词边界防误命中）。
    - 保留外部插件原始名称、简介及安全审计英文证据不失真，杜绝翻译导致的检索偏差与审计失真。
 3. **五大安全保障零降级 + 外部自动备份与一键回滚**
@@ -47,7 +47,7 @@
 
 ### 方式 A（推荐）：零构建 Release 压缩包安装
 
-从本仓库 GitHub Releases 页面下载 `agy-community-marketplace-v1.1.5-cn.1.zip` 与同名 `.sha256` 校验和文件。压缩包已内置预构建的 `ui/dist/marketplace.html`（**无需运行 `vite` 构建**），但按白名单打包**不包含 `node_modules/`**，因此**请勿直接将解压目录手动裸拷到 `plugins/` 目录**。校验并解压后，请在解压目录内执行安装脚本（会自动复制运行文件、完成外部备份，并在目标目录按需运行 `npm ci --omit=dev` 安装生产依赖；若目标已有原版且 `package-lock.json` 未变更则复用现有 `node_modules/`）：
+从本仓库 GitHub Releases 页面下载 `agy-community-marketplace-v1.1.5-cn.2.zip` 与同名 `.sha256` 校验和文件。压缩包已内置预构建的 `ui/dist/marketplace.html`（**无需运行 `vite` 构建**），但按白名单打包**不包含 `node_modules/`**，因此**请勿直接将解压目录手动裸拷到 `plugins/` 目录**。升级前请先完全退出 Antigravity（含系统托盘与后台 Sidecar 进程）；安装器已采用同盘符外部暂存与原子切换防删残。校验并解压后，请在解压目录内执行安装脚本（会自动复制运行文件、完成外部备份，并在目标目录按需运行 `npm ci --omit=dev` 安装生产依赖；若目标已有原版且 `package-lock.json` 未变更则复用现有 `node_modules/`）：
 
 ```bash
 # 原地增强安装（覆盖前自动备份到 ~/.gemini/config/plugin-backups/agy-community-marketplace/，并自动安装生产依赖）

@@ -4,7 +4,7 @@
 
 For full Chinese documentation, see [README.md](README.md) · Upstream tracking & patches: [UPSTREAM.md](UPSTREAM.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Changelog: [CHANGELOG.md](CHANGELOG.md).
 
-> **Current Status:** The latest Simplified Chinese release is **`v1.1.5-cn.1`** (synced with upstream `v1.1.5`: unclipped card action dropdown menus and live **Recommended** ranking matching the public web registry). Manifest files (`package.json`, `plugin.json`, `package-lock.json`) remain pinned to upstream `1.1.5` to preserve version consistency tests; Chinese releases follow `<upstream>-cn.<revision>`.
+> **Current Status:** The latest Simplified Chinese release is **`v1.1.5-cn.2`** (synced with upstream `v1.1.5`, adding atomic staging installer hardening, localized host titles, drawer language toggle, and release-notes heading mapping). Manifest files (`package.json`, `plugin.json`, `package-lock.json`) remain pinned to upstream `1.1.5` to preserve version consistency tests; Chinese releases follow `<upstream>-cn.<revision>`.
 
 ## Highlights
 
@@ -12,7 +12,7 @@ For full Chinese documentation, see [README.md](README.md) · Upstream tracking 
    - Shortens `mcp_config.json` server key from `community-marketplace` to `mp`, bringing all 11 fully qualified tool names from 66–77 chars down to **47–58 chars** (within `^[a-zA-Z0-9_-]{1,64}$`).
    - Automatically detects Windows user/plugin paths containing non-ASCII characters or spaces at install/fix time and rewrites the installed `sidecar.json` to use `Antigravity.exe` with `ELECTRON_RUN_AS_NODE=1` and a URI-encoded `--import=file:///.../sidecar_sdk/register_loader.js`, avoiding `"command": "node"` crashes (`'t' is not recognized`).
 2. **Full Simplified Chinese UI & Bilingual Search**
-   - Maintains external dictionaries (`i18n/zh-CN.json`, `i18n/en-US.json` with 327 symmetric leaf keys, `i18n/glossary.json` with 19 core terms, and `i18n/search-aliases.json`).
+   - Maintains external dictionaries (`i18n/zh-CN.json`, `i18n/en-US.json` with 335 symmetric leaf keys, `i18n/glossary.json` with 19 core terms, and `i18n/search-aliases.json`).
    - Adds a header language toggle (`zh-CN` / `en-US`, persisted via `localStorage` with `?lang=` allowlist) and bilingual search across categories, keywords, risk tiers, capability labels, and plugin aliases (strict word-boundary matching for short ASCII terms).
    - Preserves original English plugin names, descriptions, and security audit code evidence to avoid translation distortion.
 3. **Zero Security Downgrade + External Backup & One-Click Rollback**
@@ -33,7 +33,7 @@ Screenshot slots are reserved under `docs/assets/` (no placeholder broken image 
 
 ### Option A (Recommended): Zero-Build Release Archive
 
-Download `agy-community-marketplace-v1.1.5-cn.1.zip` and its `.sha256` checksum from GitHub Releases. The archive includes a pre-built `ui/dist/marketplace.html` (no `vite` build step required) and **excludes `node_modules/`**, so **do not copy the extracted folder directly into `plugins/`**. Verify, extract, and run the installer from inside the extracted folder (it backs up any existing install outside `plugins/`, applies compatibility patches, and automatically runs `npm ci --omit=dev` in the target directory when `node_modules/` is missing or `package-lock.json` changed):
+Download `agy-community-marketplace-v1.1.5-cn.2.zip` and its `.sha256` checksum from GitHub Releases. The archive includes a pre-built `ui/dist/marketplace.html` (no `vite` build step required) and **excludes `node_modules/`**, so **do not copy the extracted folder directly into `plugins/`**. Before upgrading (especially on Windows), fully quit Antigravity (including the system tray and background Sidecar processes); the installer stages updates outside `plugins/` on the same volume and swaps atomically to avoid partial installs. Verify, extract, and run the installer from inside the extracted folder (it backs up any existing install outside `plugins/`, applies compatibility patches, and automatically runs `npm ci --omit=dev` in the target directory when `node_modules/` is missing or `package-lock.json` changed):
 
 ```bash
 npm run install:plugin

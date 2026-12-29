@@ -137,8 +137,8 @@ server.registerTool(
       },
       "com.google.antigravity/ui": {
         entrypoints: [
-          { type: "global", title: "Community Plugins" },
-          { type: "aux_pane", title: "Community Plugins" },
+          { type: "global", title: "社区插件" },
+          { type: "aux_pane", title: "社区插件" },
         ],
       },
     },
