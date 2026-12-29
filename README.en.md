@@ -1,10 +1,10 @@
 # Antigravity Community Marketplace (Simplified Chinese & Compatibility Fork)
 
-> **Disclaimer:** This is an independent Simplified Chinese localization and compatibility fork of [`Domush/antigravity-community-marketplace`](https://github.com/Domush/antigravity-community-marketplace) (MIT License, pinned upstream baseline `v1.1.4` / commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`). It is **not** affiliated with or endorsed by Google. All credit for the original architecture and signed registry goes to Phillip Webber / Domush / [Everything Antigravity](https://www.youtube.com/@EverythingAntigravity).
+> **Disclaimer:** This is an independent Simplified Chinese localization and compatibility fork of [`Domush/antigravity-community-marketplace`](https://github.com/Domush/antigravity-community-marketplace) (MIT License, pinned upstream baseline `v1.1.5` / commit `e60f5627305e56be24f8395817c602e389e1b0d0`). It is **not** affiliated with or endorsed by Google. All credit for the original architecture and signed registry goes to Phillip Webber / Domush / [Everything Antigravity](https://www.youtube.com/@EverythingAntigravity).
 
 For full Chinese documentation, see [README.md](README.md) · Upstream tracking & patches: [UPSTREAM.md](UPSTREAM.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Changelog: [CHANGELOG.md](CHANGELOG.md).
 
-> **Current Status:** Milestones **M1–M5** are complete (compatibility fixes, full Simplified Chinese UI & bilingual search, open-source docs & zero-build Release packaging, read-only upstream sync checker & pre-release audit; pending repository creation and tagging `v1.1.4-cn.1`). Manifest files (`package.json`, `plugin.json`, `package-lock.json`) remain pinned to upstream `1.1.4` to preserve version consistency tests; the planned public Chinese release tag is **`v1.1.4-cn.1`** (`<upstream>-cn.<revision>`).
+> **Current Status:** The latest Simplified Chinese release is **`v1.1.5-cn.1`** (synced with upstream `v1.1.5`: unclipped card action dropdown menus and live **Recommended** ranking matching the public web registry). Manifest files (`package.json`, `plugin.json`, `package-lock.json`) remain pinned to upstream `1.1.5` to preserve version consistency tests; Chinese releases follow `<upstream>-cn.<revision>`.
 
 ## Highlights
 
@@ -33,7 +33,7 @@ Screenshot slots are reserved under `docs/assets/` (no placeholder broken image 
 
 ### Option A (Recommended): Zero-Build Release Archive
 
-Download `agy-community-marketplace-v1.1.4-cn.1.zip` and its `.sha256` checksum from GitHub Releases. The archive includes a pre-built `ui/dist/marketplace.html` (no `vite` build step required) and **excludes `node_modules/`**, so **do not copy the extracted folder directly into `plugins/`**. Verify, extract, and run the installer from inside the extracted folder (it backs up any existing install outside `plugins/`, applies compatibility patches, and automatically runs `npm ci --omit=dev` in the target directory when `node_modules/` is missing or `package-lock.json` changed):
+Download `agy-community-marketplace-v1.1.5-cn.1.zip` and its `.sha256` checksum from GitHub Releases. The archive includes a pre-built `ui/dist/marketplace.html` (no `vite` build step required) and **excludes `node_modules/`**, so **do not copy the extracted folder directly into `plugins/`**. Verify, extract, and run the installer from inside the extracted folder (it backs up any existing install outside `plugins/`, applies compatibility patches, and automatically runs `npm ci --omit=dev` in the target directory when `node_modules/` is missing or `package-lock.json` changed):
 
 ```bash
 npm run install:plugin

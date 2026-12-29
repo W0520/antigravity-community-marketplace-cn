@@ -2,6 +2,23 @@
 
 All notable changes to `antigravity-community-marketplace` will be documented in this file.
 
+## [1.1.5-cn.1] - 2026-12-29 (基于上游 v1.1.5)
+
+> 本节记录中文分支基于上游 `Domush/antigravity-community-marketplace` `v1.1.5`（commit `e60f5627305e56be24f8395817c602e389e1b0d0`）的同步更新。清单文件（`package.json`、`plugin.json`、`package-lock.json`）已同步锚定上游 `1.1.5` 以守住版本一致性测试。
+
+### 同步与改进
+- **修复卡片操作下拉菜单裁切**：同步上游 `.mp-card.has-open-menu` 样式（`content-visibility: visible; position: relative; z-index: 8;`），解除相邻卡片绘制裁剪并确保下拉菜单高于兄弟卡片、同时低于顶栏 `#btn-lang-toggle`（`z-index: 10`）与详情抽屉（`z-index: 40/50`）。
+- **推荐排序对齐公开 Web 注册表**：新增并接入 `ui/src/ranking.js`（`M1_exp_s45` 实时评分公式），默认推荐排序改为实时综合 Stars、活跃度、npm 下载量、风险等级、审计发现、能力惩罚及发布完整性，与公开 Web 注册表保持一致。
+- **保留中文分支全部补丁与资产**：完整保留 `mp` 短 MCP server key、Windows 非 ASCII/空格路径 Sidecar 回退、全界面简体中文与中英双语搜索（327 条对称词条，上游 `v1.1.5` 无新增可见文案）、跨平台 CI 修复及五大安全红线零降级。
+
+---
+
+## [1.1.5] - 2026-12-28
+
+### Improved
+- **Unclipped Card Action Menus:** Displays plugin card action dropdown menus cleanly over neighboring cards so every install, disable, and uninstall option remains fully visible and accessible.
+- **Registry-Matched Recommended Ranking:** Computes **Recommended** plugin ordering live using the same balanced scoring as the public web registry—factoring in stars, maintenance recency, verified npm popularity, release completeness, and security posture—so your sidebar matches the website order.
+
 ## [1.1.4-cn.1] - 2026-12-29 (基于上游 v1.1.4)
 
 > 本节记录中文分支基于上游 `Domush/antigravity-community-marketplace` `v1.1.4`（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`）筹备首个公开中文版 `v1.1.4-cn.1` 的全部变更。为守住 `tests/config-normalization-and-version.test.mjs` 一致性测试，`package.json`、`plugin.json`、`package-lock.json` 继续锚定上游 `1.1.4`。

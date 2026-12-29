@@ -106,16 +106,16 @@ antigravity-community-marketplace-cn/
 | 项目 | 当前值 | 来源 / 状态 |
 | :--- | :--- | :--- |
 | 上游仓库 | `Domush/antigravity-community-marketplace` | MIT License，注册表 `domush.github.io/antigravity-plugin-registry` |
-| 上游基准版本 | `v1.1.4` | GitHub Release & npm 已核验（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`） |
-| 清单版本与发布标签 | 清单锚定 `1.1.4`；规划 Tag `v1.1.4-cn.1` | 保持 `package.json` / `plugin.json` / `package-lock.json` 与上游一致以守住版本一致性测试 |
+| 上游基准版本 | `v1.1.5` | GitHub Release & npm 已核验（commit `e60f5627305e56be24f8395817c602e389e1b0d0`） |
+| 清单版本与发布标签 | 清单锚定 `1.1.5`；规划 Tag `v1.1.5-cn.1` | 保持 `package.json` / `plugin.json` / `package-lock.json` 与上游一致以守住版本一致性测试 |
 | Antigravity App 实测版本 | `v2.43.1` | 要求 `>= v2.34.0` |
 | Node.js 实测版本 | `v26.7.0` | 要求 `>= v22` |
 | MCP 工具数与校验 | `11` 个工具 | 缩短 server key 为 `mp` 后长度 47–58 字符（原版 66–77 字符超限被拒收） |
 | Windows Sidecar 修复 | `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` | 修复中文/空格用户名环境下 `"command": "node"` 报 `'t'` 崩溃 |
 | 安装与共存策略 | 原地增强 + 外部自动备份 + 一键回滚 | 默认备份至 `~/.gemini/config/plugin-backups/agy-community-marketplace/` |
 | i18n 词典与门禁 | `327` 对称词条 / `19` 核心术语 | `en-US.json`、`zh-CN.json`、`glossary.json`、`search-aliases.json`；`npm run check:i18n` 5 项全绿 |
-| UI 单文件构建产物 | `ui/dist/marketplace.html`（`526,199` 字节） | 约 `513.9 KiB`，内联词典与双语搜索，零构建 Release 直接携带 |
-| 自动化测试基线 | 全量 `175` 用例 / `52` 套件（全部通过） | 含 `npm run test:cn` 中文专项 `29` 用例 / `11` 套件（新增 `tests/cn-sync-upstream.test.mjs`） |
+| UI 单文件构建产物 | `ui/dist/marketplace.html`（`528,247` 字节） | 约 `515.9 KiB`，内联词典与双语搜索，零构建 Release 直接携带 |
+| 自动化测试基线 | 全量 `175` 用例 / `52` 套件（全部通过） | 含 `npm run test:cn` 中文专项 `29` 用例 / `11` 套件（含 `tests/cn-sync-upstream.test.mjs`） |
 | CI 与 Release 工作流 | `ci.yml` + `release.yml` + 手动 `publish.yml` | `ci.yml` 覆盖 Ubuntu/Windows；`release.yml` 产出零构建 zip + `.sha256`；`publish.yml` 仅限 `workflow_dispatch` |
 | 已知共存插件 | `antigravity-token-usage`、`agy-capsule`、`agy-fast` | 均无名称、技能、MCP 冲突 |
 

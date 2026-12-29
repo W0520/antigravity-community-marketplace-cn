@@ -82,8 +82,8 @@ function createTempRepo() {
 describe("sync-upstream 基准读取与分类高亮单元测试", () => {
   it("正确读取当前仓库 UPSTREAM.md 中锚定的 Commit SHA、版本与上游 URL", () => {
     const baseline = readUpstreamBaseline(ROOT_DIR);
-    assert.equal(baseline.baseSha, "55eca48c39ca074ded4a26590e1618b2f3f62a0f");
-    assert.equal(baseline.baseVersion, "v1.1.4");
+    assert.equal(baseline.baseSha, "e60f5627305e56be24f8395817c602e389e1b0d0");
+    assert.equal(baseline.baseVersion, "v1.1.5");
     assert.equal(baseline.upstreamUrl, "https://github.com/Domush/antigravity-community-marketplace");
   });
 

@@ -9,9 +9,9 @@
 | 上游仓库 | `https://github.com/Domush/antigravity-community-marketplace` |
 | 开源协议 | MIT License（保留原作者 `Phillip Webber` 版权声明） |
 | 公共注册表 | `https://domush.github.io/antigravity-plugin-registry` |
-| 当前基准版本 | `v1.1.4` |
-| 基准 Commit SHA | `55eca48c39ca074ded4a26590e1618b2f3f62a0f` |
-| 规划中文版本号 | `v1.1.4-cn.1` |
+| 当前基准版本 | `v1.1.5` |
+| 基准 Commit SHA | `e60f5627305e56be24f8395817c602e389e1b0d0` |
+| 当前中文版本号 | `v1.1.5-cn.1` |
 | 安装策略 | 原地增强（覆盖前自动备份到 `~/.gemini/config/plugin-backups/agy-community-marketplace/`） |
 
 ## 2. 已应用的最小化补丁清单
