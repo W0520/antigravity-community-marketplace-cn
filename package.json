@@ -8,12 +8,12 @@
   "author": "Phillip Webber <github@webbsense.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Domush/antigravity-community-marketplace.git"
+    "url": "git+https://github.com/W0520/antigravity-community-marketplace-cn.git"
   },
   "bugs": {
-    "url": "https://github.com/Domush/antigravity-community-marketplace/issues"
+    "url": "https://github.com/W0520/antigravity-community-marketplace-cn/issues"
   },
-  "homepage": "https://github.com/Domush/antigravity-community-marketplace#readme",
+  "homepage": "https://github.com/W0520/antigravity-community-marketplace-cn#readme",
   "keywords": [
     "antigravity",
     "antigravity-plugin",

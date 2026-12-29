@@ -2,7 +2,7 @@
 
 All notable changes to `antigravity-community-marketplace` will be documented in this file.
 
-## [1.1.4-cn.1] - Unreleased (基于上游 v1.1.4)
+## [1.1.4-cn.1] - 2026-12-29 (基于上游 v1.1.4)
 
 > 本节记录中文分支基于上游 `Domush/antigravity-community-marketplace` `v1.1.4`（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`）筹备首个公开中文版 `v1.1.4-cn.1` 的全部变更。为守住 `tests/config-normalization-and-version.test.mjs` 一致性测试，`package.json`、`plugin.json`、`package-lock.json` 继续锚定上游 `1.1.4`。
 
