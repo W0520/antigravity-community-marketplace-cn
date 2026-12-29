@@ -30,8 +30,28 @@
 
 ## 4. 后续同步上游流程
 
-1. 获取新标签：`git fetch --depth 1 upstream tag v<新版本>`
-2. 对比差异：`git diff 55eca48c39ca074ded4a26590e1618b2f3f62a0f..FETCH_HEAD --stat`
-3. 重点检查：`mcp_config.json`、`sidecars/marketplace/sidecar.json`、新增/变更 MCP 工具、五大安全机制与 UI 文案变更。
-4. 运行全量门禁：`npm run build:ui && npm run verify`
+1. 首次配置上游 remote（如已配置可跳过）：
+   ```bash
+   git remote add upstream https://github.com/Domush/antigravity-community-marketplace.git
+   ```
+2. 获取上游新标签或分支（不修改当前工作区）：
+   ```bash
+   git fetch upstream --tags
+   # 或仅获取指定标签：git fetch --depth 1 upstream tag v<新版本>
+   ```
+3. 运行只读上游比对脚本（自动读取本文件锚定的基准 Commit SHA，不破坏当前分支）：
+   ```bash
+   npm run sync:check -- v<新版本>
+   # 或指定 remote ref / FETCH_HEAD：
+   node scripts/sync-upstream.mjs upstream/v<新版本>
+   node scripts/sync-upstream.mjs --target FETCH_HEAD --json
+   ```
+   脚本会自动输出变更文件统计与增删行数，并重点高亮以下 6 类高风险区域：
+   - `mcp_config.json`（核查 `mp` 短 server key 与 64 字符上限）
+   - `sidecars/marketplace/sidecar.json`（核查 Windows 非 ASCII/空格路径回退逻辑）
+   - `server/` 安全校验逻辑（核查五大安全红线）
+   - `ui/src/`（提示同步更新 `i18n/en-US.json`、`i18n/zh-CN.json` 词条）
+   - MCP 工具列表（静态比对增删工具与 64 字符全限定名校验）
+   - `.github/workflows/`（核查 CI、`release.yml` 与 `publish.yml` 手动触发锁）
+4. 合并并补齐补丁与词条后，运行全量门禁：`npm run build:ui && npm run verify`
 5. 更新本文件、`CHANGELOG.md` 与 `PROMPT.md` 中的基准版本与 SHA。

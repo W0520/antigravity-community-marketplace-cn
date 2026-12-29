@@ -37,6 +37,7 @@
     "test:cn": "node --test ./tests/cn-*.test.mjs",
     "check:compat": "node scripts/check-compat.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "sync:check": "node scripts/sync-upstream.mjs",
     "doctor": "node scripts/install.mjs doctor",
     "install:plugin": "node scripts/install.mjs install",
     "rollback:plugin": "node scripts/install.mjs rollback",

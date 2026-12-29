@@ -4,7 +4,7 @@
 
 For full Chinese documentation, see [README.md](README.md) · Upstream tracking & patches: [UPSTREAM.md](UPSTREAM.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Changelog: [CHANGELOG.md](CHANGELOG.md).
 
-> **Current Status:** Milestones **M1–M4** are complete (compatibility fixes, full Simplified Chinese UI & bilingual search, open-source docs & zero-build Release packaging). Manifest files (`package.json`, `plugin.json`, `package-lock.json`) remain pinned to upstream `1.1.4` to preserve version consistency tests; the planned public Chinese release tag is **`v1.1.4-cn.1`** (`<upstream>-cn.<revision>`).
+> **Current Status:** Milestones **M1–M5** are complete (compatibility fixes, full Simplified Chinese UI & bilingual search, open-source docs & zero-build Release packaging, read-only upstream sync checker & pre-release audit; pending repository creation and tagging `v1.1.4-cn.1`). Manifest files (`package.json`, `plugin.json`, `package-lock.json`) remain pinned to upstream `1.1.4` to preserve version consistency tests; the planned public Chinese release tag is **`v1.1.4-cn.1`** (`<upstream>-cn.<revision>`).
 
 ## Highlights
 
@@ -33,7 +33,7 @@ Screenshot slots are reserved under `docs/assets/` (no placeholder broken image 
 
 ### Option A (Recommended): Zero-Build Release Archive
 
-Download `agy-community-marketplace-v1.1.4-cn.1.zip` and its `.sha256` checksum from GitHub Releases. The archive includes a pre-built `ui/dist/marketplace.html`, so no `vite` build step is required. Verify, extract, and run:
+Download `agy-community-marketplace-v1.1.4-cn.1.zip` and its `.sha256` checksum from GitHub Releases. The archive includes a pre-built `ui/dist/marketplace.html` (no `vite` build step required) and **excludes `node_modules/`**, so **do not copy the extracted folder directly into `plugins/`**. Verify, extract, and run the installer from inside the extracted folder (it backs up any existing install outside `plugins/`, applies compatibility patches, and automatically runs `npm ci --omit=dev` in the target directory when `node_modules/` is missing or `package-lock.json` changed):
 
 ```bash
 npm run install:plugin
@@ -68,6 +68,7 @@ npm start                # Start MCP server (node server/index.mjs)
 npm run build:ui         # Build single-file UI bundle ui/dist/marketplace.html
 npm run check:compat     # Run 5 compatibility & security gates
 npm run check:i18n       # Run 5 i18n dictionary, glossary & anti-hardcode gates
+npm run sync:check -- <ref>  # Read-only diff against UPSTREAM.md baseline commit
 npm run test:cn          # Run fork-specific regression tests (tests/cn-*.test.mjs)
 npm test                 # Run full upstream + fork test suite
 npm run verify           # check:compat && check:i18n && test

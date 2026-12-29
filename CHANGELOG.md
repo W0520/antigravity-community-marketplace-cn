@@ -11,6 +11,7 @@ All notable changes to `antigravity-community-marketplace` will be documented in
 - **全界面简体中文与双语搜索（M3）**：抽离 `ui/src/i18n.js`、`i18n/en-US.json` 与 `i18n/zh-CN.json`（327 个 100% 对称叶子 key）、`i18n/glossary.json`（19 条核心术语）及 `i18n/search-aliases.json`（分类/关键词/插件双语别名）；侧边栏顶栏支持一键中/英切换（`localStorage` 记忆与 `?lang=zh-CN|en-US` 白名单）；支持带词边界防误命中与 `WeakMap` 缓存的中英双语搜索；自更新横幅内嵌中英双语覆盖风险与 `node scripts/install.mjs fix` 恢复提示。
 - **i18n 自动化门禁（M3）**：新增 `scripts/check-i18n.mjs`（校验 JSON 合法性与重复 key、双语 key 对称、占位符一致、19 条核心术语对齐、源码引用 key 与反硬编码中文扫描）及 `tests/cn-i18n.test.mjs` 专项测试。
 - **开源门面定稿与零构建 Release 打包（M4）**：定稿 `README.md`、`README.en.md`、`CONTRIBUTING.md`、`CHANGELOG.md` 与 `PROMPT.md`；新增 `.github/workflows/release.yml`，支持手动触发或推送 `v*-cn.*` tag 时自动运行 `npm ci`、`npm run build:ui`、`npm run verify`，仅按白名单打包预构建插件文件（排除 `node_modules/`、`.git/`、`.artifacts/`、`.docs/`、`tests/`）并生成 SHA256 校验和；将 `.github/workflows/publish.yml` 锁定为仅 `workflow_dispatch` 手动触发，防止推送 `v*-cn.*` tag 时误触发上游 npm 发布。
+- **上游同步只读比对与发版自检（M5）**：新增 `scripts/sync-upstream.mjs` 与 `npm run sync:check` 快捷命令，自动读取 `UPSTREAM.md` 锚定的基准 Commit SHA，只读比对指定上游 ref/tag 并高亮 `mcp_config.json`、`sidecars/marketplace/sidecar.json`、`server/` 安全校验逻辑、`ui/src/`（i18n 同步提示）、MCP 工具列表与 `.github/workflows/`；配套补充 `tests/cn-sync-upstream.test.mjs` 单元测试，并完善零构建 zip 安装说明（提示通过安装脚本自动安装生产依赖）。
 
 ### 修复
 - 将 `mcp_config.json` 中的 MCP server key 由 `community-marketplace` 缩短为 `mp`，使 11 个工具全限定名长度降至 47–58 字符（满足 Antigravity `<= 64` 字符硬上限）。

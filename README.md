@@ -4,7 +4,7 @@
 
 英文简介请参见 [README.en.md](README.en.md) · 上游跟踪与补丁清单请参见 [UPSTREAM.md](UPSTREAM.md) · 贡献规范请参见 [CONTRIBUTING.md](CONTRIBUTING.md) · 变更记录请参见 [CHANGELOG.md](CHANGELOG.md)。
 
-> **当前版本状态**：已完成 **M1–M4**（兼容性修复固化、全界面简体中文与双语搜索、开源门面与零构建 Release 打包）。清单文件（`package.json`、`plugin.json`、`package-lock.json`）锚定上游 `1.1.4` 以守住版本一致性测试；首个公开中文 Release 规划版本为 **`v1.1.4-cn.1`**（采用 `<上游版本>-cn.<中文修订号>` 规范）。
+> **当前版本状态**：已完成 **M1–M5**（兼容性修复固化、全界面简体中文与双语搜索、开源门面与零构建 Release 打包、上游只读同步脚本与发版前自检；待建仓后发布 `v1.1.4-cn.1`）。清单文件（`package.json`、`plugin.json`、`package-lock.json`）锚定上游 `1.1.4` 以守住版本一致性测试；首个公开中文 Release 规划版本为 **`v1.1.4-cn.1`**（采用 `<上游版本>-cn.<中文修订号>` 规范）。
 
 ---
 
@@ -47,10 +47,10 @@
 
 ### 方式 A（推荐）：零构建 Release 压缩包安装
 
-从本仓库 GitHub Releases 页面下载 `agy-community-marketplace-v1.1.4-cn.1.zip` 与同名 `.sha256` 校验和文件。压缩包已内置预构建的 `ui/dist/marketplace.html`，**无需运行 `vite` 构建**。校验并解压后，在解压目录内执行：
+从本仓库 GitHub Releases 页面下载 `agy-community-marketplace-v1.1.4-cn.1.zip` 与同名 `.sha256` 校验和文件。压缩包已内置预构建的 `ui/dist/marketplace.html`（**无需运行 `vite` 构建**），但按白名单打包**不包含 `node_modules/`**，因此**请勿直接将解压目录手动裸拷到 `plugins/` 目录**。校验并解压后，请在解压目录内执行安装脚本（会自动复制运行文件、完成外部备份，并在目标目录按需运行 `npm ci --omit=dev` 安装生产依赖；若目标已有原版且 `package-lock.json` 未变更则复用现有 `node_modules/`）：
 
 ```bash
-# 原地增强安装（覆盖前自动备份到 ~/.gemini/config/plugin-backups/agy-community-marketplace/）
+# 原地增强安装（覆盖前自动备份到 ~/.gemini/config/plugin-backups/agy-community-marketplace/，并自动安装生产依赖）
 npm run install:plugin
 # 或直接执行：node scripts/install.mjs install
 ```
@@ -123,6 +123,7 @@ npm start                # 启动 MCP 服务（node server/index.mjs）
 npm run build:ui         # 构建单文件前端产物 ui/dist/marketplace.html
 npm run check:compat     # 运行 5 大强制兼容性与安全门禁
 npm run check:i18n       # 运行 5 项 i18n 词典、术语与反硬编码中文门禁
+npm run sync:check -- <ref>  # 只读比对 UPSTREAM.md 基准与指定上游 ref/tag 的变更差异
 npm run test:cn          # 运行中文分支专项回归测试（tests/cn-*.test.mjs）
 npm test                 # 运行上游 + 中文分支全量测试
 npm run verify           # 等价于 check:compat && check:i18n && test

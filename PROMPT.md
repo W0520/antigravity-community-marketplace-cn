@@ -115,7 +115,7 @@ antigravity-community-marketplace-cn/
 | 安装与共存策略 | 原地增强 + 外部自动备份 + 一键回滚 | 默认备份至 `~/.gemini/config/plugin-backups/agy-community-marketplace/` |
 | i18n 词典与门禁 | `327` 对称词条 / `19` 核心术语 | `en-US.json`、`zh-CN.json`、`glossary.json`、`search-aliases.json`；`npm run check:i18n` 5 项全绿 |
 | UI 单文件构建产物 | `ui/dist/marketplace.html`（`526,199` 字节） | 约 `513.9 KiB`，内联词典与双语搜索，零构建 Release 直接携带 |
-| 自动化测试基线 | 全量 `169` 用例 / `50` 套件 | 含 `npm run test:cn` 中文专项 `23` 用例 / `9` 套件（Windows 沙盒内 6 个 symlink 用例需沙盒外重跑） |
+| 自动化测试基线 | 全量 `175` 用例 / `52` 套件（全部通过） | 含 `npm run test:cn` 中文专项 `29` 用例 / `11` 套件（新增 `tests/cn-sync-upstream.test.mjs`） |
 | CI 与 Release 工作流 | `ci.yml` + `release.yml` + 手动 `publish.yml` | `ci.yml` 覆盖 Ubuntu/Windows；`release.yml` 产出零构建 zip + `.sha256`；`publish.yml` 仅限 `workflow_dispatch` |
 | 已知共存插件 | `antigravity-token-usage`、`agy-capsule`、`agy-fast` | 均无名称、技能、MCP 冲突 |
 
@@ -127,7 +127,7 @@ antigravity-community-marketplace-cn/
 - [x] **M2 兼容性修复固化**：将 `mp` 短 server key 命名与 Windows `sidecar.json` 启动修复写入安装器/构建脚本及自动化检查
 - [x] **M3 UI 国际化抽离**：拆分 `i18n/zh-CN.json` 与 `i18n/en-US.json`（327 条对称词条），实现语言切换开关、中英双语搜索与 `check:i18n` 门禁（commit `7573f5f`）
 - [x] **M4 开源工程与 CI**：定稿 `README.md`、`README.en.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、`.github/workflows/release.yml` 零构建打包与 `publish.yml` 防误发布锁定（待建仓补图）
-- [ ] **M5 发布与持续同步**：建仓补图与替换仓库 URL，打通 `sync-upstream.mjs` 自动化比对流程，发布首个公开 GitHub Release（`v1.1.4-cn.1`）
+- [x] **M5 发布前自检与同步脚本**：新增只读上游比对脚本 `scripts/sync-upstream.mjs`、`npm run sync:check` 与 `tests/cn-sync-upstream.test.mjs`，完成零构建 Release 安装路径核查与发版前全量自检（待建仓补图、替换仓库 URL 并正式打 tag 发布 `v1.1.4-cn.1`）
 
 ---
 
