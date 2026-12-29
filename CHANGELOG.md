@@ -2,20 +2,23 @@
 
 All notable changes to `antigravity-community-marketplace` will be documented in this file.
 
-## [Unreleased] (基于上游 v1.1.4，筹备 v1.1.4-cn.1)
+## [1.1.4-cn.1] - Unreleased (基于上游 v1.1.4)
 
-> 当前阶段为 **M1 + M2 兼容基线**（包与插件清单版本仍锚定上游 `1.1.4`，侧边栏 UI 暂为英文；完整简体中文界面计划随 `v1.1.4-cn.1` 在 M3 阶段发布）。
+> 本节记录中文分支基于上游 `Domush/antigravity-community-marketplace` `v1.1.4`（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`）筹备首个公开中文版 `v1.1.4-cn.1` 的全部变更。为守住 `tests/config-normalization-and-version.test.mjs` 一致性测试，`package.json`、`plugin.json`、`package-lock.json` 继续锚定上游 `1.1.4`。
 
 ### 新增
-- 初始化 `antigravity-community-marketplace-cn` 开源仓库，精确导入上游 `Domush/antigravity-community-marketplace` `v1.1.4`（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`）。
-- 新增跨平台原地增强安装器 `scripts/install.mjs`（支持 `install`、`fix`、`rollback`、`uninstall` 与严格只读 `doctor`），覆盖前自动备份至插件目录之外的 `~/.gemini/config/plugin-backups/agy-community-marketplace/`。
-- 新增强制验收门禁脚本 `scripts/check-compat.mjs`（UTF-8/隐私路径、语法、实时 stdio 工具名 `<= 64` 字符、五大安全红线、Windows Sidecar 回退自检）。
-- 新增中文分支专项回归测试 `tests/cn-compat.test.mjs` 与 `tests/cn-installer.test.mjs`。
-- 新增 `UPSTREAM.md`、`README.en.md`、`CONTRIBUTING.md`、`i18n/glossary.json`、`patches/`、`.github/workflows/ci.yml` 与 `.github/ISSUE_TEMPLATE/bug_report.yml`。
+- **开源仓库与兼容基线（M1–M2）**：精确导入上游 `v1.1.4` 基线；新增跨平台原地增强安装器 `scripts/install.mjs`（支持 `install`、`fix`、`rollback`、`uninstall` 与严格只读 `doctor`，覆盖前自动备份至 `~/.gemini/config/plugin-backups/agy-community-marketplace/`）；新增 `scripts/check-compat.mjs` 5 大验收门禁与 `tests/cn-compat.test.mjs`、`tests/cn-installer.test.mjs` 回归测试；补充 `UPSTREAM.md`、`patches/`、`.github/workflows/ci.yml` 与中文 Bug 反馈模板。
+- **全界面简体中文与双语搜索（M3）**：抽离 `ui/src/i18n.js`、`i18n/en-US.json` 与 `i18n/zh-CN.json`（327 个 100% 对称叶子 key）、`i18n/glossary.json`（19 条核心术语）及 `i18n/search-aliases.json`（分类/关键词/插件双语别名）；侧边栏顶栏支持一键中/英切换（`localStorage` 记忆与 `?lang=zh-CN|en-US` 白名单）；支持带词边界防误命中与 `WeakMap` 缓存的中英双语搜索；自更新横幅内嵌中英双语覆盖风险与 `node scripts/install.mjs fix` 恢复提示。
+- **i18n 自动化门禁（M3）**：新增 `scripts/check-i18n.mjs`（校验 JSON 合法性与重复 key、双语 key 对称、占位符一致、19 条核心术语对齐、源码引用 key 与反硬编码中文扫描）及 `tests/cn-i18n.test.mjs` 专项测试。
+- **开源门面定稿与零构建 Release 打包（M4）**：定稿 `README.md`、`README.en.md`、`CONTRIBUTING.md`、`CHANGELOG.md` 与 `PROMPT.md`；新增 `.github/workflows/release.yml`，支持手动触发或推送 `v*-cn.*` tag 时自动运行 `npm ci`、`npm run build:ui`、`npm run verify`，仅按白名单打包预构建插件文件（排除 `node_modules/`、`.git/`、`.artifacts/`、`.docs/`、`tests/`）并生成 SHA256 校验和；将 `.github/workflows/publish.yml` 锁定为仅 `workflow_dispatch` 手动触发，防止推送 `v*-cn.*` tag 时误触发上游 npm 发布。
 
 ### 修复
 - 将 `mcp_config.json` 中的 MCP server key 由 `community-marketplace` 缩短为 `mp`，使 11 个工具全限定名长度降至 47–58 字符（满足 Antigravity `<= 64` 字符硬上限）。
 - 新增 `scripts/lib/windows-sidecar.mjs`，在 Windows 非 ASCII 或含空格用户名环境下自动生成 `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` + 标准 URI 编码 `--import=file:///...` 配置，解决 `"command": "node"` 启动崩溃问题。
+
+### 已知限制
+- 外部社区插件的原始名称、简介、README 与安全审计代码证据片段以英文为主（保留原文以确保检索准确与审计证据真实，中文双语搜索通过内置别名表增强匹配）。
+- 原地增强模式下请避免在侧边栏误点击上游内置的 `Update Now`（`mp_self_update`），如不慎覆盖可通过 `node scripts/install.mjs fix` 或 `npm run install:plugin` 恢复。
 
 ---
 

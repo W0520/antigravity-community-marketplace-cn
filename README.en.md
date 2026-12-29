@@ -1,35 +1,84 @@
 # Antigravity Community Marketplace (Simplified Chinese & Compatibility Fork)
 
-> **Disclaimer:** This is an independent Simplified Chinese localization and compatibility fork of [`Domush/antigravity-community-marketplace`](https://github.com/Domush/antigravity-community-marketplace) (MIT License, pinned baseline `v1.1.4` / `55eca48c39ca074ded4a26590e1618b2f3f62a0f`). It is **not** affiliated with or endorsed by Google. All credit for the original architecture and signed registry goes to Phillip Webber / Domush / [Everything Antigravity](https://www.youtube.com/@EverythingAntigravity).
+> **Disclaimer:** This is an independent Simplified Chinese localization and compatibility fork of [`Domush/antigravity-community-marketplace`](https://github.com/Domush/antigravity-community-marketplace) (MIT License, pinned upstream baseline `v1.1.4` / commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`). It is **not** affiliated with or endorsed by Google. All credit for the original architecture and signed registry goes to Phillip Webber / Domush / [Everything Antigravity](https://www.youtube.com/@EverythingAntigravity).
 
-For full Chinese documentation, see [README.md](README.md).
+For full Chinese documentation, see [README.md](README.md) · Upstream tracking & patches: [UPSTREAM.md](UPSTREAM.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Changelog: [CHANGELOG.md](CHANGELOG.md).
 
-> **Current Stage:** This repository is currently at the **M1 + M2 compatibility baseline** (`package.json` / `plugin.json` pinned to upstream `1.1.4`, sidebar UI remains English for now). The first full Simplified Chinese release (planned version `v1.1.4-cn.1`) will follow M3 UI i18n extraction.
+> **Current Status:** Milestones **M1–M4** are complete (compatibility fixes, full Simplified Chinese UI & bilingual search, open-source docs & zero-build Release packaging). Manifest files (`package.json`, `plugin.json`, `package-lock.json`) remain pinned to upstream `1.1.4` to preserve version consistency tests; the planned public Chinese release tag is **`v1.1.4-cn.1`** (`<upstream>-cn.<revision>`).
 
-## What This Fork Fixes (M1 + M2)
+## Highlights
 
-1. **MCP Tool Name 64-Character Limit (`patches/001-mcp-short-server-key.md`)**
-   - Antigravity enforces `^[a-zA-Z0-9_-]{1,64}$` on `mcp_<pluginName>_<serverKey>_<toolName>`.
-   - Shortens `mcp_config.json` server key from `community-marketplace` to `mp`, bringing all 11 tools from 66–77 chars down to **47–58 chars**.
-2. **Windows Non-ASCII / Space Username Sidecar Fallback (`patches/002-windows-sidecar-fallback.md`)**
-   - Keeps the repository's `sidecars/marketplace/sidecar.json` clean (`"command": "node"`).
-   - At install/fix time on Windows paths containing non-ASCII or whitespace characters, automatically rewrites the installed `sidecar.json` to use `Antigravity.exe` with `ELECTRON_RUN_AS_NODE=1` and a properly URI-encoded `--import=file:///.../sidecar_sdk/register_loader.js`.
-3. **In-Place Installer, Automatic External Backup, Rollback & Read-Only Doctor (`scripts/install.mjs`)**
-   - Backs up existing installs outside `plugins/` (`~/.gemini/config/plugin-backups/agy-community-marketplace/`) before modifying anything.
-   - Provides `install`, `fix`, `rollback`, `uninstall`, and read-only `doctor`.
-4. **Automated Compatibility & Security Gates (`scripts/check-compat.mjs`)**
-   - Verifies UTF-8 (no BOM), no personal paths in manifests, syntax (`node --check`), live stdio `tools/list` `<= 64` chars, all five upstream security invariants (Ed25519, `contentTreeSha256` + symlink/zip-slip defense, `denylist`, strict `visibility: ["app"]`, UI bundle), and Windows fallback URI encoding.
+1. **64-Character MCP Tool Limit & Windows Non-ASCII/Space Sidecar Fix**
+   - Shortens `mcp_config.json` server key from `community-marketplace` to `mp`, bringing all 11 fully qualified tool names from 66–77 chars down to **47–58 chars** (within `^[a-zA-Z0-9_-]{1,64}$`).
+   - Automatically detects Windows user/plugin paths containing non-ASCII characters or spaces at install/fix time and rewrites the installed `sidecar.json` to use `Antigravity.exe` with `ELECTRON_RUN_AS_NODE=1` and a URI-encoded `--import=file:///.../sidecar_sdk/register_loader.js`, avoiding `"command": "node"` crashes (`'t' is not recognized`).
+2. **Full Simplified Chinese UI & Bilingual Search**
+   - Maintains external dictionaries (`i18n/zh-CN.json`, `i18n/en-US.json` with 327 symmetric leaf keys, `i18n/glossary.json` with 19 core terms, and `i18n/search-aliases.json`).
+   - Adds a header language toggle (`zh-CN` / `en-US`, persisted via `localStorage` with `?lang=` allowlist) and bilingual search across categories, keywords, risk tiers, capability labels, and plugin aliases (strict word-boundary matching for short ASCII terms).
+   - Preserves original English plugin names, descriptions, and security audit code evidence to avoid translation distortion.
+3. **Zero Security Downgrade + External Backup & One-Click Rollback**
+   - Preserves all five upstream security invariants: Ed25519 signature verification & rollback protection, pinned commit SHA + `contentTreeSha256` + symlink/zip-slip defense, live `denylist` enforcement, strict `visibility: ["app"]` LLM isolation, and AST/Hook/prompt-injection audit evidence.
+   - Backs up existing installs outside `plugins/` (`~/.gemini/config/plugin-backups/agy-community-marketplace/`) before modifying anything, with `rollback` and strictly read-only `npm run doctor`.
 
-## Quick Commands
+## Screenshots (Reserved)
+
+Screenshot slots are reserved under `docs/assets/` (no placeholder broken image links are committed):
+
+| Reserved Path | Recommended Capture |
+| :--- | :--- |
+| `docs/assets/sidebar-zh-cn.png` | Simplified Chinese sidebar home view (header, language toggle, Recommended sort, risk badges) |
+| `docs/assets/bilingual-search.png` | Bilingual search matching English plugin names via Chinese keywords |
+| `docs/assets/security-audit-drawer-zh.png` | Security audit drawer with localized explanations and preserved English GitHub evidence links |
+
+## Quick Install & Maintenance
+
+### Option A (Recommended): Zero-Build Release Archive
+
+Download `agy-community-marketplace-v1.1.4-cn.1.zip` and its `.sha256` checksum from GitHub Releases. The archive includes a pre-built `ui/dist/marketplace.html`, so no `vite` build step is required. Verify, extract, and run:
 
 ```bash
-npm ci && npm run build:ui
-npm run install:plugin   # In-place install with automatic backup
-node scripts/install.mjs fix
-npm run doctor           # Read-only diagnostics
-npm run rollback:plugin  # Restore previous snapshot
-npm run verify           # check:compat + full test suite
+npm run install:plugin
+# or: node scripts/install.mjs install
 ```
+
+### Option B: Build from Source
+
+```bash
+npm ci
+npm run build:ui
+npm run install:plugin
+```
+
+### Diagnostics, Repair, Rollback & Uninstall
+
+```bash
+npm run doctor                       # Strictly read-only diagnostics
+node scripts/install.mjs fix         # Repair installed mcp_config.json & sidecar.json (with backup)
+npm run rollback:plugin              # Restore previous snapshot outside plugins/
+node scripts/install.mjs uninstall   # Remove plugin directory while preserving backups
+```
+
+> **Important (`mp_self_update` Notice):** Because this fork installs in-place to `~/.gemini/config/plugins/agy-community-marketplace/`, avoid clicking the upstream **Update Now (`mp_self_update`)** banner inside the sidebar, which would overwrite the `mp` short server key, Windows Sidecar fix, and Chinese UI. If overwritten accidentally, run `node scripts/install.mjs fix` (config patch) or `npm run install:plugin` (full Chinese build & patches) to restore.
+
+## Development & Verification Commands
+
+All commands match `package.json` `scripts`:
+
+```bash
+npm start                # Start MCP server (node server/index.mjs)
+npm run build:ui         # Build single-file UI bundle ui/dist/marketplace.html
+npm run check:compat     # Run 5 compatibility & security gates
+npm run check:i18n       # Run 5 i18n dictionary, glossary & anti-hardcode gates
+npm run test:cn          # Run fork-specific regression tests (tests/cn-*.test.mjs)
+npm test                 # Run full upstream + fork test suite
+npm run verify           # check:compat && check:i18n && test
+npm run doctor           # Read-only diagnostics
+npm run install:plugin   # In-place install with automatic external backup
+npm run rollback:plugin  # Restore previous backup snapshot
+```
+
+## Known Limitations
+
+- External community plugin names, descriptions, READMEs, and raw security audit code snippets remain primarily in English to preserve search accuracy and verifiable audit evidence.
 
 ## License
 

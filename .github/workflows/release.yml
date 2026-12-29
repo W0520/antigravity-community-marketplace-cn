@@ -1,0 +1,167 @@
+name: Release Zero-Build Archive
+
+on:
+  push:
+    tags:
+      - 'v*-cn.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '用于手动演练打包的版本标签（例如 v1.1.4-cn.1）'
+        required: false
+        default: 'v1.1.4-cn.1'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Package Zero-Build Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build UI bundle
+        run: npm run build:ui
+
+      - name: Run full verification (compat + i18n + tests)
+        run: npm run verify
+
+      - name: Resolve release metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${INPUT_TAG}" ]]; then
+            RELEASE_TAG="${INPUT_TAG}"
+          else
+            RELEASE_TAG="v1.1.4-cn.1"
+          fi
+          if [[ ! "${RELEASE_TAG}" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+            echo "Error: invalid release tag '${RELEASE_TAG}'" >&2
+            exit 1
+          fi
+          echo "tag=${RELEASE_TAG}" >> "${GITHUB_OUTPUT}"
+          echo "archive=agy-community-marketplace-${RELEASE_TAG}.zip" >> "${GITHUB_OUTPUT}"
+
+      - name: Package clean runtime files and generate SHA256
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          ARCHIVE_NAME: ${{ steps.meta.outputs.archive }}
+        run: |
+          set -euo pipefail
+          PKG_DIR="agy-community-marketplace-${RELEASE_TAG}"
+          OUT_ROOT="dist-release"
+          STAGE_DIR="${OUT_ROOT}/${PKG_DIR}"
+
+          rm -rf "${OUT_ROOT}"
+          mkdir -p "${STAGE_DIR}/ui/dist"
+
+          # 白名单文件（严格排除 node_modules/、.git/、.artifacts/、.docs/、tests/）
+          for file in \
+            plugin.json \
+            mcp_config.json \
+            package.json \
+            package-lock.json \
+            icon.svg \
+            LICENSE \
+            README.md \
+            README.en.md \
+            CHANGELOG.md \
+            UPSTREAM.md \
+            CONTRIBUTING.md
+          do
+            if [[ -f "${file}" ]]; then
+              cp "${file}" "${STAGE_DIR}/${file}"
+            fi
+          done
+
+          # 预构建单文件 UI 产物
+          cp "ui/dist/marketplace.html" "${STAGE_DIR}/ui/dist/marketplace.html"
+
+          # 白名单目录
+          for dir in server sidecars scripts i18n patches; do
+            cp -r "${dir}" "${STAGE_DIR}/${dir}"
+          done
+
+          # 防御性断言：确保无开发/敏感目录混入且关键运行文件齐全
+          for forbidden in node_modules .git .artifacts .docs tests Logs; do
+            if [[ -e "${STAGE_DIR}/${forbidden}" ]]; then
+              echo "Error: forbidden path '${forbidden}' found in release staging dir!" >&2
+              exit 1
+            fi
+          done
+
+          for required in \
+            plugin.json \
+            mcp_config.json \
+            scripts/install.mjs \
+            scripts/lib/windows-sidecar.mjs \
+            ui/dist/marketplace.html
+          do
+            if [[ ! -f "${STAGE_DIR}/${required}" ]]; then
+              echo "Error: required runtime file '${required}' missing from release archive!" >&2
+              exit 1
+            fi
+          done
+
+          (
+            cd "${OUT_ROOT}"
+            zip -r "${ARCHIVE_NAME}" "${PKG_DIR}"
+            sha256sum "${ARCHIVE_NAME}" > "${ARCHIVE_NAME}.sha256"
+            cat "${ARCHIVE_NAME}.sha256"
+          )
+
+      - name: Upload release archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agy-community-marketplace-${{ steps.meta.outputs.tag }}
+          path: |
+            dist-release/${{ steps.meta.outputs.archive }}
+            dist-release/${{ steps.meta.outputs.archive }}.sha256
+          if-no-files-found: error
+
+      - name: Extract Release Notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const tag = process.env.RELEASE_TAG;
+            const version = tag.replace(/^v/, "");
+            const changelog = fs.readFileSync("CHANGELOG.md", "utf8");
+            const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            let match = changelog.match(new RegExp(`^## \\[${escaped}\\][^\\r\\n]*\\r?\\n([\\s\\S]*?)(?=\\r?\\n## \\[|(?![\\s\\S]))`, "m"));
+            if (!match || !match[1].trim()) {
+              match = changelog.match(/^## \[Unreleased\][^\r\n]*\r?\n([\s\S]*?)(?=\r?\n## \[|(?![\s\S]))/m);
+            }
+            const body = match && match[1].trim()
+              ? match[1].trim()
+              : `基于上游 Domush/antigravity-community-marketplace v1.1.4 的零构建发布包 ${tag}。\n\n详见仓库 README.md 与 CHANGELOG.md。`;
+            fs.writeFileSync("dist-release/release_notes.md", body + "\n", "utf8");
+          '
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: ${{ steps.meta.outputs.tag }}
+          body_path: dist-release/release_notes.md
+          files: |
+            dist-release/${{ steps.meta.outputs.archive }}
+            dist-release/${{ steps.meta.outputs.archive }}.sha256

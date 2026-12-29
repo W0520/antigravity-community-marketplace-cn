@@ -41,8 +41,9 @@
 3. **跨平台路径与编码**：
    - 读写 JSON/Markdown/HTML 一律显式指定 UTF-8 编码，禁止依赖 Windows PowerShell 5.1 默认 GBK。
    - `sidecar.json` 与 `mcp_config.json` 中避免写死个人绝对路径，由安装脚本动态写入并转义。
-4. **插件安装目录与数据目录隔离**：
-   - 决定是否与上游共存（独立目录名如 `agy-community-marketplace-cn`）或原地增强，并在 README 中给出明确的冲突提示与一键回滚/卸载命令。
+4. **插件安装目录与数据目录隔离（已定案：原地增强 + 外部自动备份）**：
+   - 已采用**原地增强**模式安装至 `~/.gemini/config/plugins/agy-community-marketplace/`，覆盖前自动完整备份至插件目录之外的 `~/.gemini/config/plugin-backups/agy-community-marketplace/`（绝不被 Antigravity 误识别为第二个插件）。
+   - README 与侧边栏自更新横幅中必须保留“避免误点 `mp_self_update` 覆盖本地补丁”的醒目提示，并提供 `node scripts/install.mjs fix`、`npm run rollback:plugin` 与 `node scripts/install.mjs uninstall` 恢复/回滚/卸载命令。
 
 ### 4. 汉化与 i18n 工程规范
 1. **架构**：严禁把中文直接硬编码散落到上游混淆/压缩后的 `ui/dist/marketplace.html` 中。必须维护独立词典（推荐 `i18n/zh-CN.json` + `i18n/en-US.json`）及可切换语言机制（默认 `zh-CN`，支持切回 `en-US`）。
@@ -100,17 +101,22 @@ antigravity-community-marketplace-cn/
 
 ---
 
-## 二、当前基准状态与已核验事实（更新于 2026-12-28）
+## 二、当前基准状态与已核验事实（更新于 2026-12-29）
 
 | 项目 | 当前值 | 来源 / 状态 |
 | :--- | :--- | :--- |
 | 上游仓库 | `Domush/antigravity-community-marketplace` | MIT License，注册表 `domush.github.io/antigravity-plugin-registry` |
 | 上游基准版本 | `v1.1.4` | GitHub Release & npm 已核验（commit `55eca48c39ca074ded4a26590e1618b2f3f62a0f`） |
+| 清单版本与发布标签 | 清单锚定 `1.1.4`；规划 Tag `v1.1.4-cn.1` | 保持 `package.json` / `plugin.json` / `package-lock.json` 与上游一致以守住版本一致性测试 |
 | Antigravity App 实测版本 | `v2.43.1` | 要求 `>= v2.34.0` |
 | Node.js 实测版本 | `v26.7.0` | 要求 `>= v22` |
 | MCP 工具数与校验 | `11` 个工具 | 缩短 server key 为 `mp` 后长度 47–58 字符（原版 66–77 字符超限被拒收） |
-| Windows Sidecar 修复 | `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` | 修复中文用户名环境下 `"command": "node"` 报 `'t'` 崩溃 |
+| Windows Sidecar 修复 | `Antigravity.exe` + `ELECTRON_RUN_AS_NODE=1` | 修复中文/空格用户名环境下 `"command": "node"` 报 `'t'` 崩溃 |
 | 安装与共存策略 | 原地增强 + 外部自动备份 + 一键回滚 | 默认备份至 `~/.gemini/config/plugin-backups/agy-community-marketplace/` |
+| i18n 词典与门禁 | `327` 对称词条 / `19` 核心术语 | `en-US.json`、`zh-CN.json`、`glossary.json`、`search-aliases.json`；`npm run check:i18n` 5 项全绿 |
+| UI 单文件构建产物 | `ui/dist/marketplace.html`（`526,199` 字节） | 约 `513.9 KiB`，内联词典与双语搜索，零构建 Release 直接携带 |
+| 自动化测试基线 | 全量 `169` 用例 / `50` 套件 | 含 `npm run test:cn` 中文专项 `23` 用例 / `9` 套件（Windows 沙盒内 6 个 symlink 用例需沙盒外重跑） |
+| CI 与 Release 工作流 | `ci.yml` + `release.yml` + 手动 `publish.yml` | `ci.yml` 覆盖 Ubuntu/Windows；`release.yml` 产出零构建 zip + `.sha256`；`publish.yml` 仅限 `workflow_dispatch` |
 | 已知共存插件 | `antigravity-token-usage`、`agy-capsule`、`agy-fast` | 均无名称、技能、MCP 冲突 |
 
 ---
@@ -119,9 +125,9 @@ antigravity-community-marketplace-cn/
 
 - [x] **M1 仓库初始化**：建立 `git` 仓库、确定开源许可声明、导入上游 `v1.1.4` 并固化 `UPSTREAM.md`
 - [x] **M2 兼容性修复固化**：将 `mp` 短 server key 命名与 Windows `sidecar.json` 启动修复写入安装器/构建脚本及自动化检查
-- [ ] **M3 UI 国际化抽离**：拆分 `i18n/zh-CN.json` 与 `i18n/en-US.json`，实现语言切换开关与中英双语搜索
-- [ ] **M4 开源工程与 CI**：补全 `README.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、`.github/workflows/ci.yml` 与完整回滚命令（初版基础已就绪，待 M3 完成后定稿）
-- [ ] **M5 发布与持续同步**：打通 `sync-upstream.mjs` 自动化比对流程，发布首个公开 GitHub Release (`v1.1.4-cn.1` 建议版本方案：`<上游版本>-cn.<中文修订号>`)
+- [x] **M3 UI 国际化抽离**：拆分 `i18n/zh-CN.json` 与 `i18n/en-US.json`（327 条对称词条），实现语言切换开关、中英双语搜索与 `check:i18n` 门禁（commit `7573f5f`）
+- [x] **M4 开源工程与 CI**：定稿 `README.md`、`README.en.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、`.github/workflows/release.yml` 零构建打包与 `publish.yml` 防误发布锁定（待建仓补图）
+- [ ] **M5 发布与持续同步**：建仓补图与替换仓库 URL，打通 `sync-upstream.mjs` 自动化比对流程，发布首个公开 GitHub Release（`v1.1.4-cn.1`）
 
 ---
 

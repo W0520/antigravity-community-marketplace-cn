@@ -1,9 +1,9 @@
+# 本中文分支通过 GitHub Release 零构建压缩包分发（由 release.yml 监听 v*-cn.* tag）。
+# 为防止推送 v*-cn.* tag 时误触发上游包名 antigravity-community-marketplace 的 npm 自动发布，
+# 此工作流已锁定为仅允许手动 workflow_dispatch 触发。
 name: Publish to npm and create GitHub release
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 jobs:
