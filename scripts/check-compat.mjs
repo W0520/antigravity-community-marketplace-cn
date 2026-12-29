@@ -122,8 +122,10 @@ function checkSyntax(rootDir) {
     "sidecars/marketplace/sidecar.json",
     "package.json",
   ];
-  if (fs.existsSync(path.join(rootDir, "i18n", "glossary.json"))) {
-    jsonFiles.push("i18n/glossary.json");
+  for (const rel of ["i18n/glossary.json", "i18n/en-US.json", "i18n/zh-CN.json", "i18n/search-aliases.json"]) {
+    if (fs.existsSync(path.join(rootDir, rel))) {
+      jsonFiles.push(rel);
+    }
   }
 
   for (const rel of jsonFiles) {
@@ -136,7 +138,7 @@ function checkSyntax(rootDir) {
     }
   }
 
-  const codeDirs = ["server", "sidecars", "scripts", "tests"];
+  const codeDirs = ["server", "sidecars", "scripts", "tests", "ui/src"];
   const codeExts = new Set([".mjs", ".js"]);
   const codeFiles = [];
   for (const d of codeDirs) {

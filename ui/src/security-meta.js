@@ -1,7 +1,114 @@
+import { t } from "./i18n.js";
+
 // ---------------------------------------------------------------------------
 // Security Risk, Capability Descriptions & Finding Display Helpers
 // ---------------------------------------------------------------------------
 export const RISK_ORDER = { low: 0, elevated: 1, high: 2, unverified: 3 };
+
+export const RISK_LABEL_KEYS = {
+  low: "security.riskLabel.low",
+  elevated: "security.riskLabel.elevated",
+  high: "security.riskLabel.high",
+  critical: "security.riskLabel.critical",
+  unverified: "security.riskLabel.unverified",
+};
+
+export const RISK_DESC_KEYS = {
+  low: "security.riskDesc.low",
+  elevated: "security.riskDesc.elevated",
+  high: "security.riskDesc.high",
+  critical: "security.riskDesc.critical",
+  unverified: "security.riskDesc.unverified",
+};
+
+export const SEVERITY_LABEL_KEYS = {
+  critical: "security.severityLabel.critical",
+  high: "security.severityLabel.high",
+  medium: "security.severityLabel.medium",
+  low: "security.severityLabel.low",
+  info: "security.severityLabel.info",
+  error: "security.severityLabel.error",
+  warning: "security.severityLabel.warning",
+};
+
+export const CAPABILITY_KEY_MAP = {
+  runs_shell_hooks: {
+    label: "security.capabilities.runs_shell_hooks.label",
+    desc: "security.capabilities.runs_shell_hooks.desc",
+  },
+  runs_prompt_hooks: {
+    label: "security.capabilities.runs_prompt_hooks.label",
+    desc: "security.capabilities.runs_prompt_hooks.desc",
+  },
+  accesses_gemini_dir: {
+    label: "security.capabilities.accesses_gemini_dir.label",
+    desc: "security.capabilities.accesses_gemini_dir.desc",
+  },
+  unpinned_remote_runtime: {
+    label: "security.capabilities.unpinned_remote_runtime.label",
+    desc: "security.capabilities.unpinned_remote_runtime.desc",
+  },
+  prompt_injection_suspect: {
+    label: "security.capabilities.prompt_injection_suspect.label",
+    desc: "security.capabilities.prompt_injection_suspect.desc",
+  },
+  credential_access: {
+    label: "security.capabilities.credential_access.label",
+    desc: "security.capabilities.credential_access.desc",
+  },
+  process_spawn: {
+    label: "security.capabilities.process_spawn.label",
+    desc: "security.capabilities.process_spawn.desc",
+  },
+  dynamic_code_exec: {
+    label: "security.capabilities.dynamic_code_exec.label",
+    desc: "security.capabilities.dynamic_code_exec.desc",
+  },
+  mcp_local_exec: {
+    label: "security.capabilities.mcp_local_exec.label",
+    desc: "security.capabilities.mcp_local_exec.desc",
+  },
+  network_external_mcp: {
+    label: "security.capabilities.network_external_mcp.label",
+    desc: "security.capabilities.network_external_mcp.desc",
+  },
+  network_outbound: {
+    label: "security.capabilities.network_outbound.label",
+    desc: "security.capabilities.network_outbound.desc",
+  },
+  telemetry_tracking: {
+    label: "security.capabilities.telemetry_tracking.label",
+    desc: "security.capabilities.telemetry_tracking.desc",
+  },
+  fs_write_workspace: {
+    label: "security.capabilities.fs_write_workspace.label",
+    desc: "security.capabilities.fs_write_workspace.desc",
+  },
+  cli_installer_fs: {
+    label: "security.capabilities.cli_installer_fs.label",
+    desc: "security.capabilities.cli_installer_fs.desc",
+  },
+  fs_read_workspace: {
+    label: "security.capabilities.fs_read_workspace.label",
+    desc: "security.capabilities.fs_read_workspace.desc",
+  },
+  fs_outside_workspace: {
+    label: "security.capabilities.fs_outside_workspace.label",
+    desc: "security.capabilities.fs_outside_workspace.desc",
+  },
+  contains_minified: {
+    label: "security.capabilities.contains_minified.label",
+    desc: "security.capabilities.contains_minified.desc",
+  },
+  prompt_mentions_shell: {
+    label: "security.capabilities.prompt_mentions_shell.label",
+    desc: "security.capabilities.prompt_mentions_shell.desc",
+  },
+  prompt_rules_only: {
+    label: "security.capabilities.prompt_rules_only.label",
+    desc: "security.capabilities.prompt_rules_only.desc",
+  },
+};
 
 export const RISK_DESCRIPTIONS = {
   low: "Low risk: prompt rules or read-only workspace tooling with no elevated execution or external network permissions.",
@@ -113,25 +220,43 @@ const FINDING_CAPABILITY_RULES = [
 ];
 
 export function capLabel(key) {
-  return CAPABILITY_LABELS[key] || String(key || "").replaceAll("_", " ");
+  const entry = CAPABILITY_KEY_MAP[key];
+  if (entry) return t(entry.label, null, CAPABILITY_LABELS[key] || "");
+  return String(key || "").replaceAll("_", " ");
 }
 
 export function capDescription(key) {
-  return CAPABILITY_DESCRIPTIONS[key] || "Capability detected during static security analysis of the plugin.";
+  const entry = CAPABILITY_KEY_MAP[key];
+  if (entry) return t(entry.desc, null, CAPABILITY_DESCRIPTIONS[key] || "");
+  return t("security.capabilities.defaultDesc");
+}
+
+export function riskLabel(tier) {
+  const key = RISK_LABEL_KEYS[tier];
+  if (key) return t(key, null, tier);
+  return t("security.riskLabel.unverified", null, String(tier || "unverified"));
 }
 
 export function riskDescription(tier) {
-  return RISK_DESCRIPTIONS[tier] || RISK_DESCRIPTIONS.unverified;
+  const key = RISK_DESC_KEYS[tier];
+  if (key) return t(key, null, RISK_DESCRIPTIONS[tier] || "");
+  return t("security.riskDesc.unverified", null, RISK_DESCRIPTIONS.unverified);
+}
+
+export function severityLabel(severity) {
+  const key = SEVERITY_LABEL_KEYS[severity];
+  if (key) return t(key, null, severity);
+  return String(severity || "");
 }
 
 export function severityDescription(severity) {
   if (severity === "critical" || severity === "high") {
-    return "High severity finding: inspect the linked source line carefully before trusting or installing this plugin.";
+    return t("security.severityDesc.high");
   }
   if (severity === "medium") {
-    return "Medium severity finding: verify that the flagged behavior matches what this plugin is expected to do.";
+    return t("security.severityDesc.medium");
   }
-  return "Low or informational finding flagged during automated static analysis.";
+  return t("security.severityDesc.low");
 }
 
 export function inferFindingCapability(finding) {

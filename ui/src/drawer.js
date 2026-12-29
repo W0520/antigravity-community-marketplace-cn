@@ -13,8 +13,10 @@ import {
   getPendingUpdatesFor,
   renderPluginIcon,
   riskDescription,
+  riskLabel,
   state,
 } from "./helpers.js";
+import { t } from "./i18n.js";
 
 export { buildAuditBlocks, buildDrawerFooterHtml, buildOverviewHtml, buildStagedUpdateNotice };
 
@@ -29,10 +31,10 @@ export function renderDrawer() {
   if (!summary) {
     container.innerHTML = `
       <div class="mp-drawer-head">
-        <button type="button" class="mp-btn mp-drawer-back" data-close-drawer title="Back to plugin list (Esc)">&larr; Back</button>
-        <h2 style="margin:0;font-size:15px">Plugin Not Found</h2>
+        <button type="button" class="mp-btn mp-drawer-back" data-close-drawer title="${esc(t("drawer.backTitle"))}">&larr; ${esc(t("drawer.back"))}</button>
+        <h2 style="margin:0;font-size:15px">${esc(t("drawer.notFoundTitle"))}</h2>
       </div>
-      <div class="mp-drawer-body"><p>Plugin not found in catalog.</p></div>
+      <div class="mp-drawer-body"><p>${esc(t("drawer.notFoundBody"))}</p></div>
     `;
     return;
   }
@@ -49,7 +51,7 @@ export function renderDrawer() {
   const findings = detail?.securityReport?.findings || [];
   const targetCaps = detail?.securityReport?.capabilities || summary.security?.capabilities || [];
   const release = detail?.release || summary.release;
-  const license = detail?.license || summary.license || "Unknown license";
+  const license = detail?.license || summary.license || t("drawer.unknownLicense");
   const installStatus = targetInstall ? classifyInstallStatus(targetInstall, summary) : null;
   const isAhead = Boolean(installStatus?.isAhead);
   const isUpdate = Boolean(
@@ -63,7 +65,7 @@ export function renderDrawer() {
 
   let bodyHtml = "";
   if (state.drawer.loading) {
-    bodyHtml = `<p class="mp-muted">Fetching full security report and checking local collisions...</p>`;
+    bodyHtml = `<p class="mp-muted">${esc(t("drawer.loading"))}</p>`;
   } else if (state.drawer.error) {
     bodyHtml = `<div class="mp-alert mp-alert-danger">${esc(state.drawer.error)}</div>`;
   } else {
@@ -86,7 +88,7 @@ export function renderDrawer() {
           : buildOverviewHtml(summary, detail, targetInstall?.version || "");
     } catch (renderErr) {
       console.error("[marketplace-drawer] Failed to render drawer body:", renderErr);
-      bodyHtml = `<div class="mp-alert mp-alert-danger">Failed to render drawer details: ${esc(renderErr?.message || String(renderErr))}</div>`;
+      bodyHtml = `<div class="mp-alert mp-alert-danger">${esc(t("drawer.renderError", { message: renderErr?.message || String(renderErr) }))}</div>`;
     }
   }
 
@@ -109,7 +111,7 @@ export function renderDrawer() {
 
   container.innerHTML = `
     <div class="mp-drawer-head">
-      <button type="button" class="mp-btn mp-drawer-back" data-close-drawer title="Back to plugin list (Esc)">&larr; Back</button>
+      <button type="button" class="mp-btn mp-drawer-back" data-close-drawer title="${esc(t("drawer.backTitle"))}">&larr; ${esc(t("drawer.back"))}</button>
       <div class="mp-drawer-ident">
         ${renderPluginIcon(summary, "mp-plugin-icon-lg")}
         <div class="mp-drawer-title-meta">
@@ -120,11 +122,11 @@ export function renderDrawer() {
     </div>
 
     <div class="mp-tabs" style="padding:8px 16px;border-bottom:1px solid var(--mp-border)">
-      <button type="button" class="mp-tab ${state.drawer.subTab === "overview" ? "is-active" : ""}" data-drawer-tab="overview" title="Read the plugin README, release notes, and repository links">
-        README &amp; Notes
+      <button type="button" class="mp-tab ${state.drawer.subTab === "overview" ? "is-active" : ""}" data-drawer-tab="overview" title="${esc(t("drawer.tabOverviewTitle"))}">
+        ${esc(t("drawer.tabOverview"))}
       </button>
-      <button type="button" class="mp-tab ${state.drawer.subTab === "audit" ? "is-active" : ""}" data-drawer-tab="audit" title="View permissions, collisions, pre-flight checks, and static scan findings">
-        Security Audit (${findings.length})
+      <button type="button" class="mp-tab ${state.drawer.subTab === "audit" ? "is-active" : ""}" data-drawer-tab="audit" title="${esc(t("drawer.tabAuditTitle"))}">
+        ${esc(t("drawer.tabAudit", { count: findings.length }))}
       </button>
     </div>
 
@@ -132,7 +134,7 @@ export function renderDrawer() {
 
     <div class="mp-drawer-foot">
       <span class="mp-badge mp-risk-${esc(riskTier)}" title="${esc(riskDescription(riskTier))}">
-        Risk: ${esc(riskTier)}
+        ${esc(t("card.riskBadge", { tier: riskLabel(riskTier) }))}
       </span>
       ${confirmAction}
     </div>

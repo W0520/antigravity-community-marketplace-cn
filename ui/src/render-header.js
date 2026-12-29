@@ -4,6 +4,7 @@ import {
   getSelfUpdateInfo,
   state,
 } from "./helpers.js";
+import { getCategoryLabel, t } from "./i18n.js";
 
 // ---------------------------------------------------------------------------
 // Header Controls & Top Alerts
@@ -15,10 +16,11 @@ export function populateCategoryDropdown() {
     for (const c of p.categories || []) categories.add(c);
   }
   const prev = state.category;
-  select.innerHTML = `<option value="all">All Categories</option>` +
+  select.innerHTML =
+    `<option value="all">${esc(t("filters.allCategories"))}</option>` +
     [...categories]
       .sort()
-      .map((c) => `<option value="${esc(c)}">${esc(c)}</option>`)
+      .map((c) => `<option value="${esc(c)}">${esc(getCategoryLabel(c))}</option>`)
       .join("");
   select.value = categories.has(prev) ? prev : "all";
   state.category = select.value;
@@ -28,7 +30,7 @@ export function populateProjectSelector() {
   const select = document.getElementById("project-select");
   const roots = [...new Set([...state.workspaceRoots, state.activeProjectRoot].filter(Boolean))];
   if (roots.length === 0) {
-    select.innerHTML = `<option value="">None selected</option>`;
+    select.innerHTML = `<option value="">${esc(t("header.noneSelected"))}</option>`;
     return;
   }
   select.innerHTML = roots
@@ -45,15 +47,16 @@ export function renderAlerts() {
   const parts = [];
 
   for (const { install, rule } of getRevokedInstalls()) {
+    const scopeText = install.scope === "global" ? t("scope.globalLower") : t("scope.projectLower");
     parts.push(`
       <div class="mp-alert mp-alert-danger">
         <div>
-          <strong>Security Alert:</strong> Installed plugin <code>${esc(install.id)}</code> (${esc(install.scope)})
-          was revoked by the registry denylist: ${esc(rule.reason)}
+          <strong>${esc(t("alerts.securityAlertPrefix"))}</strong> ${esc(t("alerts.revokedInstalled"))} <code>${esc(install.id)}</code> (${esc(scopeText)})
+          ${esc(t("alerts.revokedBody", { reason: rule.reason }))}
         </div>
         <div class="mp-alert-actions">
           <button type="button" class="mp-btn mp-btn-danger" data-revoke-uninstall="${esc(install.slug)}" data-scope="${esc(install.scope)}">
-            Uninstall Now
+            ${esc(t("alerts.uninstallNow"))}
           </button>
         </div>
       </div>
@@ -64,24 +67,28 @@ export function renderAlerts() {
   if (selfUpdate && (!state.dismissedSelfUpdate || selfUpdate.unsupported)) {
     const installKind =
       selfUpdate.isGitRepo && selfUpdate.isSymlink
-        ? "symlinked git repository"
+        ? t("alerts.selfUpdateInstallKindGitSymlink")
         : selfUpdate.isGitRepo
-          ? "git repository"
+          ? t("alerts.selfUpdateInstallKindGit")
           : selfUpdate.isSymlink
-            ? "symlink"
+            ? t("alerts.selfUpdateInstallKindSymlink")
             : null;
     const devWarning =
       selfUpdate.canSelfUpdate && installKind
-        ? `<div class="mp-alert-warning-note"><strong>Warning:</strong> Marketplace is currently installed as a ${esc(installKind)}. Updating will replace it with the downloaded release package.</div>`
+        ? `<div class="mp-alert-warning-note"><strong>${esc(t("alerts.selfUpdateDevWarningLabel"))}</strong> ${esc(t("alerts.selfUpdateDevWarningBody", { kind: installKind }))}</div>`
         : "";
+    const cnWarning = selfUpdate.canSelfUpdate
+      ? `<div class="mp-alert-warning-note"><strong>${esc(t("alerts.selfUpdateCnWarningLabel"))}</strong> ${esc(t("alerts.selfUpdateCnWarningBodyPrefix"))}<code>node scripts/install.mjs fix</code>${esc(t("alerts.selfUpdateCnWarningBodySuffix"))}</div>`
+      : "";
     const primaryAction = selfUpdate.canSelfUpdate
-      ? `<button type="button" class="mp-btn mp-btn-primary" data-self-update ${state.selfUpdateBusy ? "disabled" : ""}>${state.selfUpdateBusy ? "Staging Update..." : "Update Now"}</button>`
-      : `<button type="button" class="mp-btn mp-btn-primary" data-open-url="${esc(selfUpdate.releaseUrl)}">Get Update &nearr;</button>`;
+      ? `<button type="button" class="mp-btn mp-btn-primary" data-self-update ${state.selfUpdateBusy ? "disabled" : ""}>${esc(state.selfUpdateBusy ? t("alerts.stagingUpdate") : t("alerts.updateNow"))}</button>`
+      : `<button type="button" class="mp-btn mp-btn-primary" data-open-url="${esc(selfUpdate.releaseUrl)}">${esc(t("alerts.getUpdate"))} &nearr;</button>`;
     parts.push(`
       <div class="mp-alert ${selfUpdate.unsupported ? "mp-alert-danger" : "mp-alert-info"}">
         <div>
-          <strong>Marketplace Update Available (v${esc(state.clientVersion)} &rarr; v${esc(selfUpdate.latestVersion)}):</strong>
-          ${esc(selfUpdate.notes || "A newer version of Community Plugin Marketplace is available.")}
+          <strong>${esc(t("alerts.selfUpdateTitle", { current: state.clientVersion, latest: selfUpdate.latestVersion }))}</strong>
+          ${esc(selfUpdate.notes || t("alerts.selfUpdateDefaultNotes"))}
+          ${cnWarning}
           ${devWarning}
         </div>
         <div class="mp-alert-actions">
@@ -89,7 +96,7 @@ export function renderAlerts() {
           ${
             selfUpdate.unsupported
               ? ""
-              : `<button type="button" class="mp-btn" data-dismiss-self-update>Dismiss</button>`
+              : `<button type="button" class="mp-btn" data-dismiss-self-update>${esc(t("alerts.dismiss"))}</button>`
           }
         </div>
       </div>
@@ -98,16 +105,23 @@ export function renderAlerts() {
 
   if ((state.pendingUpdates || []).length > 0) {
     const listHtml = state.pendingUpdates
-      .map((u) => `<code>${esc(u.id)}</code> (v${esc(u.version)}, ${esc(u.scope)})`)
+      .map((u) => {
+        const uScope = u.scope === "global" ? t("scope.globalLower") : t("scope.projectLower");
+        return `<code>${esc(u.id)}</code> (v${esc(u.version)}, ${esc(uScope)})`;
+      })
       .join(", ");
+    const suffix =
+      state.pendingUpdates.length === 1
+        ? t("alerts.pendingRestartBodyOne")
+        : t("alerts.pendingRestartBodyMany");
     parts.push(`
       <div class="mp-alert mp-alert-warning">
         <div>
-          <strong>Restart Antigravity App to finish update:</strong> ${listHtml}
-          ${state.pendingUpdates.length === 1 ? "is" : "are"} staged and will update automatically on restart.
+          <strong>${esc(t("alerts.pendingRestartTitle"))}</strong> ${listHtml}
+          ${esc(suffix)}
         </div>
         <div class="mp-alert-actions">
-          <button type="button" class="mp-btn" data-cancel-pending title="Discard staged update files and cancel pending restart">Cancel Update</button>
+          <button type="button" class="mp-btn" data-cancel-pending title="${esc(t("alerts.cancelUpdateTitle"))}">${esc(t("alerts.cancelUpdate"))}</button>
         </div>
       </div>
     `);
@@ -115,9 +129,9 @@ export function renderAlerts() {
     parts.push(`
       <div class="mp-alert mp-alert-warning">
         <div>
-          Plugin files updated on disk. Reload Antigravity App to activate added or removed MCP servers and hooks.
+          ${esc(t("alerts.reloadRequiredBody"))}
         </div>
-        <button type="button" class="mp-btn" data-dismiss-reload>Dismiss</button>
+        <button type="button" class="mp-btn" data-dismiss-reload>${esc(t("alerts.dismiss"))}</button>
       </div>
     `);
   }
@@ -126,7 +140,7 @@ export function renderAlerts() {
     parts.push(`
       <div class="mp-alert mp-alert-danger">
         <div>${esc(state.errorMessage)}</div>
-        <button type="button" class="mp-btn" data-dismiss-error>Dismiss</button>
+        <button type="button" class="mp-btn" data-dismiss-error>${esc(t("alerts.dismiss"))}</button>
       </div>
     `);
   }

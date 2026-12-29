@@ -1,5 +1,6 @@
 import { renderDrawer } from "./drawer.js";
 import { getInstallsFor, state } from "./helpers.js";
+import { t } from "./i18n.js";
 import { populateCategoryDropdown, populateProjectSelector, render } from "./render.js";
 
 /** Create marketplace UI action handlers bound to a server tool caller. */
@@ -44,7 +45,7 @@ export function createMarketplaceActions(callServerTool) {
     const seq = ++bootstrapSeq;
     const refreshBtn = document.getElementById("btn-refresh");
     refreshBtn.disabled = true;
-    refreshBtn.textContent = "Syncing...";
+    refreshBtn.textContent = t("header.syncing");
     state.errorMessage = "";
 
     try {
@@ -65,7 +66,7 @@ export function createMarketplaceActions(callServerTool) {
     } finally {
       if (seq === bootstrapSeq) {
         refreshBtn.disabled = false;
-        refreshBtn.textContent = "Check Updates";
+        refreshBtn.textContent = t("header.checkUpdates");
         render();
       }
     }
@@ -82,7 +83,7 @@ export function createMarketplaceActions(callServerTool) {
     try {
       await callServerTool("mp_update_prefs", { id: pluginId, field, value: nextValue });
     } catch (err) {
-      state.errorMessage = `Failed to save preference: ${err.message}`;
+      state.errorMessage = t("errors.savePrefFailed", { message: err.message });
       await loadBootstrap(false);
     }
   }
@@ -136,7 +137,7 @@ export function createMarketplaceActions(callServerTool) {
 
   async function executeInstall(pluginId, scope, { replaceSlug = null, replaceEnabled = true } = {}) {
     if (scope === "project" && !state.activeProjectRoot) {
-      const msg = "Select or enter an active project path before installing to Project scope.";
+      const msg = t("errors.selectProjectFirst");
       state.errorMessage = msg;
       if (state.drawer.open && state.drawer.pluginId === pluginId) {
         state.drawer.actionError = msg;
@@ -151,8 +152,7 @@ export function createMarketplaceActions(callServerTool) {
       !replaceSlug &&
       getInstallsFor(pluginId).some((i) => i.scope === "project")
     ) {
-      const msg =
-        "This plugin is already installed in your project. Uninstall the project-level install first to prevent double-install issues.";
+      const msg = t("errors.alreadyInstalledInProject");
       state.errorMessage = msg;
       if (state.drawer.open && state.drawer.pluginId === pluginId) {
         state.drawer.actionError = msg;
@@ -198,7 +198,7 @@ export function createMarketplaceActions(callServerTool) {
       }
       await loadBootstrap(false);
     } catch (err) {
-      state.errorMessage = `Install failed for ${pluginId}: ${err.message}`;
+      state.errorMessage = t("errors.installFailed", { id: pluginId, message: err.message });
       if (state.drawer.open && state.drawer.pluginId === pluginId) {
         state.drawer.actionError = err.message;
       }
@@ -231,7 +231,7 @@ export function createMarketplaceActions(callServerTool) {
       await loadBootstrap(false);
       if (state.drawer.open) renderDrawer();
     } catch (err) {
-      state.errorMessage = `Uninstall failed for ${key}: ${err.message}`;
+      state.errorMessage = t("errors.uninstallFailed", { id: key, message: err.message });
       if (state.drawer.open && state.drawer.pluginId === key) {
         state.drawer.actionError = err.message;
       }
@@ -259,7 +259,10 @@ export function createMarketplaceActions(callServerTool) {
       state.requiresReload = true;
       await loadBootstrap(false);
     } catch (err) {
-      state.errorMessage = `Could not ${nextEnabled ? "enable" : "disable"} ${key}: ${err.message}`;
+      state.errorMessage = t(nextEnabled ? "errors.enableFailed" : "errors.disableFailed", {
+        id: key,
+        message: err.message,
+      });
     } finally {
       state.busyIds.delete(key);
       render();
@@ -285,7 +288,7 @@ export function createMarketplaceActions(callServerTool) {
       state.requiresReload = true;
       await loadBootstrap(false);
     } catch (err) {
-      state.errorMessage = `Marketplace update failed: ${err.message}`;
+      state.errorMessage = t("errors.selfUpdateFailed", { message: err.message });
     } finally {
       state.selfUpdateBusy = false;
       render();

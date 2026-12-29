@@ -2,7 +2,14 @@ import { createMarketplaceActions } from "./actions.js";
 import { createHostBridge } from "./bridge.js";
 import { renderDrawer } from "./drawer.js";
 import { getInstallsFor, PAGE_SIZE, state } from "./helpers.js";
-import { appendMoreCards, clampCardPillRows, populateProjectSelector, render } from "./render.js";
+import { applyStaticTranslations, getLocale, initLocale, setLocale, t } from "./i18n.js";
+import {
+  appendMoreCards,
+  clampCardPillRows,
+  populateCategoryDropdown,
+  populateProjectSelector,
+  render,
+} from "./render.js";
 
 // ---------------------------------------------------------------------------
 // Dual-Mode Host Bridge (Antigravity Sidecar / HTTP vs MCP App)
@@ -185,6 +192,16 @@ function bindEvents() {
 
   document.getElementById("btn-refresh").addEventListener("click", () => loadBootstrap(true));
 
+  document.getElementById("btn-lang-toggle")?.addEventListener("click", () => {
+    const nextLocale = getLocale() === "zh-CN" ? "en-US" : "zh-CN";
+    setLocale(nextLocale);
+    applyStaticTranslations();
+    populateCategoryDropdown();
+    populateProjectSelector();
+    render();
+    if (state.drawer.open) renderDrawer();
+  });
+
   const loadMoreBar = document.getElementById("load-more-bar");
   if (loadMoreBar) {
     loadMoreBar.addEventListener("click", (e) => {
@@ -222,14 +239,14 @@ function bindEvents() {
       render();
     } else if (btn.hasAttribute("data-cancel-pending")) {
       btn.disabled = true;
-      btn.textContent = "Cancelling...";
+      btn.textContent = t("alerts.cancelling");
       callServerTool("mp_cancel_pending_updates", {})
         .then(async (res) => {
           state.pendingUpdates = res.pendingUpdates || [];
           await loadBootstrap(false);
           if (state.drawer.open) renderDrawer();
         })
-        .catch((err) => { state.errorMessage = `Cancel failed: ${err.message}`; render(); });
+        .catch((err) => { state.errorMessage = t("errors.cancelFailed", { message: err.message }); render(); });
     } else if (btn.hasAttribute("data-self-update")) {
       executeSelfUpdate();
     } else if (btn.hasAttribute("data-dismiss-self-update")) {
@@ -364,6 +381,9 @@ function bindEvents() {
 // Boot
 // ---------------------------------------------------------------------------
 async function boot() {
+  // Synchronously initialize locale and translate static DOM before the first await to avoid flash
+  initLocale();
+  applyStaticTranslations();
   bindEvents();
   document.fonts?.ready?.then(() => {
     clampCardPillRows(document.getElementById("plugin-grid"));
@@ -373,6 +393,6 @@ async function boot() {
 }
 
 boot().catch((err) => {
-  state.errorMessage = `Failed to connect to marketplace backend: ${err.message}`;
+  state.errorMessage = t("errors.connectFailed", { message: err.message });
   render();
 });

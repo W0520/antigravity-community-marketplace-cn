@@ -35,5 +35,8 @@ jobs:
       - name: Run compatibility and security gates
         run: npm run check:compat
 
+      - name: Run i18n dictionary checks
+        run: npm run check:i18n
+
       - name: Run full test suite
         run: npm test

@@ -9,20 +9,30 @@ import {
   isSafeHttpUrl,
   REGISTRY_ISSUE_REPO,
   severityDescription,
+  severityLabel,
 } from "./helpers.js";
+import { t } from "./i18n.js";
 import { renderMarkdown } from "./markdown.js";
+
+function scopeLowerLabel(scope) {
+  return scope === "global" ? t("scope.globalLower") : t("scope.projectLower");
+}
+
+function scopeDisplayLabel(scope) {
+  return scope === "global" ? t("scope.global") : t("scope.project");
+}
 
 /** Build the prominent amber pending-restart notice when updates are staged. */
 export function buildStagedUpdateNotice(stagedUpdates = []) {
   if (!Array.isArray(stagedUpdates) || stagedUpdates.length === 0) return "";
   return `
     <section class="mp-panel mp-panel-warning" role="status">
-      <h3>Update Pending Restart</h3>
+      <h3>${esc(t("drawer.stagedNoticeTitle"))}</h3>
       <div style="font-size:12px">
         ${stagedUpdates
           .map(
             (u) =>
-              `Update to <code>v${esc(u.version)}</code> (${esc(u.scope)}) is pending and will update on restart.`
+              `${esc(t("drawer.stagedNoticeItemPrefix"))}<code>v${esc(u.version)}</code>${esc(t("drawer.stagedNoticeItemSuffix", { scope: scopeLowerLabel(u.scope) }))}`
           )
           .join("<br />")}
       </div>
@@ -38,10 +48,9 @@ export function buildProjectInstalledWarning({ installs = [], pending = null } =
   if (pending && !(pending.type === "install" && pending.scope === "global")) return "";
   return `
     <section class="mp-panel mp-panel-warning" role="alert">
-      <h3>Already Installed in Project Scope</h3>
+      <h3>${esc(t("drawer.projectInstalledTitle"))}</h3>
       <div style="font-size:12px">
-        This plugin is already installed in your active project (<code>${esc(projectInst.slug)}</code>).
-        Uninstall the project-level install first before installing globally to prevent double-install issues.
+        ${esc(t("drawer.projectInstalledBodyPrefix"))}<code>${esc(projectInst.slug)}</code>${esc(t("drawer.projectInstalledBodySuffix"))}
       </div>
     </section>
   `;
@@ -73,15 +82,15 @@ function buildReleaseNotesPanel(summary, detail, installedVersion = "", { always
   const versions = Array.isArray(detail?.releaseNotesVersions) ? detail.releaseNotesVersions : [];
   const heading =
     versions.length > 1 && installedVersion
-      ? `Release Notes (${versions.length} updates since v${esc(installedVersion)})`
+      ? t("drawer.releaseNotesMultiSince", { count: versions.length, version: installedVersion })
       : versions.length > 1
-        ? `Release Notes (${versions.length} releases)`
-        : `Release Notes (${esc(release.ref || `v${summary.version}`)})`;
+        ? t("drawer.releaseNotesMulti", { count: versions.length })
+        : t("drawer.releaseNotesSingle", { ref: release.ref || `v${summary.version}` });
 
   return `
     <section class="mp-panel">
-      <h3>${heading}</h3>
-      ${releaseNotesHtml || `<p class="mp-muted" style="margin:0">No release notes provided for this release.</p>`}
+      <h3>${esc(heading)}</h3>
+      ${releaseNotesHtml || `<p class="mp-muted" style="margin:0">${esc(t("drawer.noReleaseNotes"))}</p>`}
     </section>
   `;
 }
@@ -106,10 +115,9 @@ export function buildAuditBlocks({
   if (isAhead && targetInstall) {
     blocks.push(`
       <section class="mp-panel mp-panel-danger">
-        <h3>Downgrade Warning: Local Version Ahead</h3>
+        <h3>${esc(t("drawer.downgradeWarningTitle"))}</h3>
         <div style="font-size:12px">
-          The locally installed version (<code>v${esc(targetInstall.version)}</code>) is newer than the verified registry release (<code>v${esc(summary.version)}</code>).
-          Confirming will downgrade the plugin to <code>v${esc(summary.version)}</code> and overwrite local changes.
+          ${esc(t("drawer.downgradeWarningBodyPart1"))}<code>v${esc(targetInstall.version)}</code>${esc(t("drawer.downgradeWarningBodyPart2"))}<code>v${esc(summary.version)}</code>${esc(t("drawer.downgradeWarningBodyPart3"))}<code>v${esc(summary.version)}</code>${esc(t("drawer.downgradeWarningBodyPart4"))}
         </div>
       </section>
     `);
@@ -129,23 +137,23 @@ export function buildAuditBlocks({
     if (pending.type === "adopt") {
       blocks.push(`
         <section class="mp-panel mp-panel-danger">
-          <h3>Link &amp; Replace Local Plugin</h3>
+          <h3>${esc(t("drawer.linkReplaceTitle"))}</h3>
           <div style="font-size:12px">
             ${
               migrating
-                ? `Folder <code>${esc(pending.replaceSlug)}</code> will be migrated atomically to <code>${esc(canonicalSlug)}</code>.`
-                : `Existing folder <code>${esc(pending.replaceSlug)}</code> will be replaced with the verified release.`
+                ? `${esc(t("drawer.migrateWordFolder"))}<code>${esc(pending.replaceSlug)}</code>${esc(t("drawer.migrateWordTo"))}<code>${esc(canonicalSlug)}</code>.`
+                : `${esc(t("drawer.replaceWordExisting"))}<code>${esc(pending.replaceSlug)}</code>${esc(t("drawer.replaceWordWith"))}`
             }
-            Any uncommitted local edits inside <code>${esc(pending.replaceSlug)}</code> will be overwritten.
+            ${esc(t("drawer.migrateOverwritePrefix"))}<code>${esc(pending.replaceSlug)}</code>${esc(t("drawer.migrateOverwriteSuffix"))}
           </div>
         </section>
       `);
     } else if (migrating) {
       blocks.push(`
         <section class="mp-panel">
-          <h3>Folder Migration</h3>
+          <h3>${esc(t("drawer.folderMigrationTitle"))}</h3>
           <div style="font-size:12px">
-            Folder <code>${esc(pending.replaceSlug)}</code> will be migrated atomically to <code>${esc(canonicalSlug)}</code> during this update.
+            ${esc(t("drawer.migrateWordFolder"))}<code>${esc(pending.replaceSlug)}</code>${esc(t("drawer.migrateWordTo"))}<code>${esc(canonicalSlug)}</code>${esc(t("drawer.migrateUpdateSuffix"))}
           </div>
         </section>
       `);
@@ -155,16 +163,16 @@ export function buildAuditBlocks({
   // 1. Permission Escalation Diff (on updates/downgrades) or Granted Capabilities (on fresh install)
   if (diff) {
     const diffHeading = isAhead
-      ? `Version &amp; Permission Diff: v${esc(targetInstall.version)} &rarr; v${esc(summary.version)} (Downgrade)`
-      : `Permission Diff: v${esc(targetInstall.version)} &rarr; v${esc(summary.version)}`;
+      ? `${esc(t("drawer.permissionDiffDowngradePrefix"))} v${esc(targetInstall.version)} &rarr; v${esc(summary.version)} ${esc(t("drawer.permissionDiffDowngradeSuffix"))}`
+      : `${esc(t("drawer.permissionDiffPrefix"))} v${esc(targetInstall.version)} &rarr; v${esc(summary.version)}`;
     const baselineNote =
       targetInstall?.manual && (!Array.isArray(targetInstall.capabilities) || targetInstall.capabilities.length === 0)
-        ? `<div class="mp-muted" style="font-size:11px">Baseline permissions were not previously tracked for this manual install; showing all capabilities required by v${esc(summary.version)}.</div>`
+        ? `<div class="mp-muted" style="font-size:11px">${esc(t("drawer.permissionDiffManualBaseline", { version: summary.version }))}</div>`
         : "";
     blocks.push(`
       <section class="mp-panel ${diff.hasEscalation || isAhead ? "mp-panel-danger" : ""}">
         <h3>
-          ${diffHeading}${diff.hasEscalation ? " (Escalation Detected)" : ""}
+          ${diffHeading}${diff.hasEscalation ? ` ${esc(t("drawer.permissionDiffEscalation"))}` : ""}
         </h3>
         ${baselineNote}
         <ul class="mp-diff-list">
@@ -172,7 +180,7 @@ export function buildAuditBlocks({
           ${diff.removed.map((c) => `<li class="mp-diff-removed" title="${esc(capDescription(c))}">- ${esc(capLabel(c))} (${esc(c)})</li>`).join("")}
           ${
             diff.added.length === 0 && diff.removed.length === 0
-              ? `<li class="mp-muted">No capability changes since installed version.</li>`
+              ? `<li class="mp-muted">${esc(t("drawer.permissionDiffNone"))}</li>`
               : ""
           }
         </ul>
@@ -182,30 +190,30 @@ export function buildAuditBlocks({
     const { release, npm } = resolveDrawerMeta(summary, detail);
     blocks.push(`
       <section class="mp-panel">
-        <h3>Declared &amp; Detected Capabilities</h3>
+        <h3>${esc(t("drawer.capabilitiesTitle"))}</h3>
         <div class="mp-pill-row">
           ${targetCaps.map((c) => `<span class="mp-badge" title="${esc(capDescription(c))}">${esc(capLabel(c))}</span>`).join("")}
         </div>
         <div class="mp-muted" style="font-size:11px">
-          Pinned Commit: <code>${esc((release.sha || "").slice(0, 12))}</code> &middot;
-          Tree SHA-256: <code>${esc((release.contentTreeSha256 || "").slice(0, 12))}...</code>
-          ${npm?.pkg ? ` &middot; npm: <code>${esc(npm.pkg)}</code> (${esc(npm.weeklyDownloads ?? 0)}/wk)` : ""}
+          ${esc(t("drawer.pinnedCommit"))} <code>${esc((release.sha || "").slice(0, 12))}</code> &middot;
+          ${esc(t("drawer.treeSha"))} <code>${esc((release.contentTreeSha256 || "").slice(0, 12))}...</code>
+          ${npm?.pkg ? ` &middot; npm: <code>${esc(npm.pkg)}</code> (${esc(t("drawer.npmWeekly", { count: npm.weeklyDownloads ?? 0 }))})` : ""}
         </div>
       </section>
     `);
   }
 
-  // 1b. OS & Runtime Pre-Flight Checks
+  // 1b. OS & Runtime Pre-Flight Checks (keep backend technical warning messages verbatim)
   if (preflight?.warnings?.length > 0) {
     blocks.push(`
       <section class="mp-panel ${preflight.hasBlockers ? "mp-panel-danger" : ""}">
-        <h3>OS &amp; Runtime Pre-Flight (${esc(preflight.platform)} / ${esc(preflight.arch)})</h3>
+        <h3>${esc(t("drawer.preflightTitle", { platform: preflight.platform, arch: preflight.arch }))}</h3>
         ${preflight.warnings
           .map(
             (w) => `
               <div class="mp-finding">
                 <div>
-                  <span class="mp-badge mp-risk-${w.severity === "error" ? "high" : w.severity === "warning" ? "elevated" : "low"}">${esc(w.severity)}</span>
+                  <span class="mp-badge mp-risk-${w.severity === "error" ? "high" : w.severity === "warning" ? "elevated" : "low"}">${esc(severityLabel(w.severity))}</span>
                   <strong>${esc(w.message)}</strong>
                 </div>
                 ${w.hint ? `<div class="mp-muted" style="font-size:11px">${esc(w.hint)}</div>` : ""}
@@ -221,7 +229,7 @@ export function buildAuditBlocks({
   if (collisions.length > 0) {
     blocks.push(`
       <section class="mp-panel mp-panel-danger">
-        <h3>Local Collisions Detected</h3>
+        <h3>${esc(t("drawer.collisionsTitle"))}</h3>
         <ul class="mp-diff-list">
           ${collisions.map((c) => `<li>${esc(c)}</li>`).join("")}
         </ul>
@@ -234,22 +242,22 @@ export function buildAuditBlocks({
   if (envVars.length > 0 || oauth.length > 0) {
     blocks.push(`
       <section class="mp-panel">
-        <h3>Required Credentials</h3>
+        <h3>${esc(t("drawer.credentialsTitle"))}</h3>
         <ul class="mp-diff-list">
-          ${envVars.map((e) => `<li><code>${esc(e.name)}</code>${e.required ? " (required)" : " (optional)"} &mdash; ${esc(e.description)}</li>`).join("")}
-          ${oauth.map((o) => `<li>OAuth Provider: <strong>${esc(o)}</strong></li>`).join("")}
+          ${envVars.map((e) => `<li><code>${esc(e.name)}</code> ${esc(e.required ? t("drawer.credRequired") : t("drawer.credOptional"))} &mdash; ${esc(e.description)}</li>`).join("")}
+          ${oauth.map((o) => `<li>${esc(t("drawer.oauthProvider"))} <strong>${esc(o)}</strong></li>`).join("")}
         </ul>
       </section>
     `);
   }
 
-  // 3. Clickable Line-Level Security Findings
+  // 3. Clickable Line-Level Security Findings (preserve original GitHub URLs, rule IDs, messages, and code snippets)
   blocks.push(`
     <section class="mp-panel">
-      <h3>Static Scan Findings (${findings.length})</h3>
+      <h3>${esc(t("drawer.findingsTitle", { count: findings.length }))}</h3>
       ${
         findings.length === 0
-          ? `<p class="mp-muted" style="margin:0">No code, manifest, or prompt-injection flags triggered.</p>`
+          ? `<p class="mp-muted" style="margin:0">${esc(t("drawer.noFindings"))}</p>`
           : findings
               .map((f) => {
                 const riskClass =
@@ -266,7 +274,7 @@ export function buildAuditBlocks({
                     <div class="mp-finding-head">
                       <span class="mp-finding-badges">
                         <span class="mp-badge mp-risk-${esc(riskClass)}" title="${esc(severityDescription(f.severity))}">
-                          ${esc(f.severity)}
+                          ${esc(severityLabel(f.severity))}
                         </span>
                         ${
                           findingCap
@@ -274,16 +282,16 @@ export function buildAuditBlocks({
                             : ""
                         }
                         <strong>${esc(f.id)}</strong>
-                        <span class="mp-muted" title="Static analysis detection layer: ${esc(f.layer)}">(${esc(f.layer)})</span>
+                        <span class="mp-muted" title="${esc(t("drawer.layerTitle", { layer: f.layer }))}">(${esc(f.layer)})</span>
                       </span>
                       <button
                         type="button"
                         class="mp-btn"
                         data-open-url="${esc(f.githubBlobUrl || "")}"
-                        title="${hasBlobUrl ? `Open ${esc(f.file)} at line ${esc(f.line)} on GitHub` : "GitHub source URL unavailable for this finding"}"
+                        title="${esc(hasBlobUrl ? t("drawer.inspectLineTitle", { file: f.file, line: f.line }) : t("drawer.inspectLineUnavailable"))}"
                         ${hasBlobUrl ? "" : "disabled"}
                       >
-                        Inspect Line &nearr;
+                        ${esc(t("drawer.inspectLine"))} &nearr;
                       </button>
                     </div>
                     <div>${esc(f.message)}</div>
@@ -296,7 +304,7 @@ export function buildAuditBlocks({
                     ${
                       snippet
                         ? `<pre class="mp-code">${esc(snippet)}</pre>`
-                        : `<div class="mp-muted mp-finding-fallback">Matched static pattern &mdash; click Inspect Line to view source on GitHub.</div>`
+                        : `<div class="mp-muted mp-finding-fallback">${esc(t("drawer.findingFallback"))}</div>`
                     }
                   </div>
                 `;
@@ -330,12 +338,12 @@ export function buildOverviewHtml(summary, detail, installedVersion = "") {
   return `
     ${releaseNotesPanel}
     <section class="mp-panel">
-      <h3>README</h3>
-      ${readmeHtml || `<p class="mp-muted" style="margin:0">No README available.</p>`}
+      <h3>${esc(t("drawer.readmeTitle"))}</h3>
+      ${readmeHtml || `<p class="mp-muted" style="margin:0">${esc(t("drawer.noReadme"))}</p>`}
     </section>
     <div class="mp-btn-group">
-      <button type="button" class="mp-btn" data-open-url="${esc(repoUrl)}" title="Open this plugin repository on GitHub">Open GitHub Repo &nearr;</button>
-      <button type="button" class="mp-btn mp-btn-danger" data-open-url="${esc(reportUrl)}" title="Open a pre-filled GitHub issue to report a malicious or broken plugin">Report Plugin &nearr;</button>
+      <button type="button" class="mp-btn" data-open-url="${esc(repoUrl)}" title="${esc(t("drawer.openGithubRepoTitle"))}">${esc(t("drawer.openGithubRepo"))} &nearr;</button>
+      <button type="button" class="mp-btn mp-btn-danger" data-open-url="${esc(reportUrl)}" title="${esc(t("drawer.reportPluginTitle"))}">${esc(t("drawer.reportPlugin"))} &nearr;</button>
     </div>
   `;
 }
@@ -355,24 +363,27 @@ export function buildDrawerFooterHtml({
     Array.isArray(pendingUpdates) && pendingUpdates.some((u) => u.scope === scope);
 
   if (pending) {
+    const pScopeLower = scopeLowerLabel(pending.scope);
     if (pending.type === "update" && hasStagedFor(pending.scope)) {
-      return `<button type="button" class="mp-btn" disabled title="Update is pending and will update on restart">Pending Restart (${esc(pending.scope)})</button>`;
+      return `<button type="button" class="mp-btn" disabled title="${esc(t("drawer.footerPendingRestartTitle"))}">${esc(t("drawer.footerPendingRestart", { scope: pScopeLower }))}</button>`;
     }
     if (pending.type === "install" && pending.scope === "global" && projectInst && !globalInst) {
       return `<div class="mp-btn-group">
-        <button type="button" class="mp-btn mp-btn-danger" data-drawer-uninstall="${esc(projectInst.slug)}" data-scope="project" title="Uninstall project-level plugin before installing globally" ${isBusy ? "disabled" : ""}>
-          ${isBusy ? "Working..." : "Uninstall (Project)"}
+        <button type="button" class="mp-btn mp-btn-danger" data-drawer-uninstall="${esc(projectInst.slug)}" data-scope="project" title="${esc(t("drawer.footerUninstallProjectFirstTitle"))}" ${isBusy ? "disabled" : ""}>
+          ${esc(isBusy ? t("actions.working") : t("actions.uninstallScope", { scope: t("scope.project") }))}
         </button>
-        <button type="button" class="mp-btn mp-btn-primary" disabled title="Uninstall the project-level install first before installing globally">
-          Install (global)
+        <button type="button" class="mp-btn mp-btn-primary" disabled title="${esc(t("drawer.footerUninstallBlockedGlobalTitle"))}">
+          ${esc(t("actions.installGlobal"))}
         </button>
       </div>`;
     }
     const confirmLabel = isBusy
-      ? "Verifying & Installing..."
+      ? t("drawer.footerVerifyingInstalling")
       : isAhead
-        ? `Confirm Downgrade to v${esc(summary.version)} (${esc(pending.scope)})`
-        : `Confirm ${pending.type === "update" ? "Update" : "Install"} (${esc(pending.scope)})`;
+        ? t("drawer.footerConfirmDowngrade", { version: summary.version, scope: pScopeLower })
+        : pending.type === "update"
+          ? t("drawer.footerConfirmUpdate", { scope: pScopeLower })
+          : t("drawer.footerConfirmInstall", { scope: pScopeLower });
     const confirmBtnClass = isAhead ? "mp-btn mp-btn-danger" : "mp-btn mp-btn-primary";
     return `<button
         type="button"
@@ -380,10 +391,10 @@ export function buildDrawerFooterHtml({
         data-confirm-install="${esc(summary.id)}"
         data-scope="${esc(pending.scope)}"
         ${pending.replaceSlug ? `data-replace-slug="${esc(pending.replaceSlug)}" data-replace-enabled="${pending.replaceEnabled !== false}"` : ""}
-        title="Verify integrity hash and apply ${esc(pending.type)} in ${esc(pending.scope)} scope"
+        title="${esc(t("drawer.footerConfirmTitle", { type: pending.type, scope: pScopeLower }))}"
         ${isBusy ? "disabled" : ""}
       >
-        ${confirmLabel}
+        ${esc(confirmLabel)}
       </button>`;
   }
 
@@ -393,19 +404,20 @@ export function buildDrawerFooterHtml({
 
   const buttons = [];
   for (const { inst, meta } of actionEntries) {
+    const instScopeLower = scopeLowerLabel(inst.scope);
     if (hasStagedFor(inst.scope)) {
       buttons.push(`
-        <button type="button" class="mp-btn" disabled title="Update is pending and will update on restart">
-          Pending Restart (${esc(inst.scope)})
+        <button type="button" class="mp-btn" disabled title="${esc(t("drawer.footerPendingRestartTitle"))}">
+          ${esc(t("drawer.footerPendingRestart", { scope: instScopeLower }))}
         </button>
       `);
       continue;
     }
     const btnLabel = isBusy
-      ? "Verifying & Installing..."
+      ? t("drawer.footerVerifyingInstalling")
       : meta.isAhead
-        ? `Confirm Downgrade to v${esc(summary.version)} (${esc(inst.scope)})`
-        : `Confirm Update (${esc(inst.scope)})`;
+        ? t("drawer.footerConfirmDowngrade", { version: summary.version, scope: instScopeLower })
+        : t("drawer.footerConfirmUpdate", { scope: instScopeLower });
     const btnClass = meta.isAhead ? "mp-btn mp-btn-danger" : meta.buttonClass;
     buttons.push(`
       <button
@@ -415,10 +427,10 @@ export function buildDrawerFooterHtml({
         data-scope="${esc(inst.scope)}"
         data-replace-slug="${esc(inst.slug)}"
         data-replace-enabled="${inst.enabled !== false}"
-        title="Verify integrity hash and ${meta.isAhead ? "downgrade" : "update"} ${esc(inst.scope)} install to v${esc(summary.version)}"
+        title="${esc(t(meta.isAhead ? "drawer.footerConfirmDowngradeTitle" : "drawer.footerConfirmUpdateTitle", { scope: instScopeLower, version: summary.version }))}"
         ${isBusy ? "disabled" : ""}
       >
-        ${btnLabel}
+        ${esc(btnLabel)}
       </button>
     `);
   }
@@ -432,10 +444,10 @@ export function buildDrawerFooterHtml({
         class="mp-btn mp-btn-danger"
         data-drawer-uninstall="${esc(inst.slug)}"
         data-scope="${esc(inst.scope)}"
-        title="Uninstall ${esc(inst.scope)} plugin installation from disk"
+        title="${esc(t("drawer.footerUninstallTitle", { scope: scopeLowerLabel(inst.scope) }))}"
         ${isBusy ? "disabled" : ""}
       >
-        ${isBusy ? "Working..." : `Uninstall (${esc(inst.scope === "global" ? "Global" : "Project")})`}
+        ${esc(isBusy ? t("actions.working") : t("actions.uninstallScope", { scope: scopeDisplayLabel(inst.scope) }))}
       </button>
     `);
   }
@@ -448,18 +460,18 @@ export function buildDrawerFooterHtml({
         class="mp-btn ${actionEntries.length === 0 && !blockedByProject ? "mp-btn-primary" : ""}"
         data-confirm-install="${esc(summary.id)}"
         data-scope="global"
-        title="${blockedByProject ? "Uninstall the project-level install first before installing globally" : "Verify and install plugin globally for all workspaces"}"
+        title="${esc(blockedByProject ? t("drawer.footerUninstallBlockedGlobalTitle") : t("drawer.footerInstallGlobalTitle"))}"
         ${isBusy || blockedByProject ? "disabled" : ""}
       >
-        ${isBusy ? "Working..." : "Install (global)"}
+        ${esc(isBusy ? t("actions.working") : t("actions.installGlobal"))}
       </button>
     `);
   }
 
   if (!projectInst && !globalInst) {
     buttons.push(`
-      <button type="button" class="mp-btn" data-confirm-install="${esc(summary.id)}" data-scope="project" title="Verify and install plugin in the active project workspace" ${isBusy ? "disabled" : ""}>
-        Install (project)
+      <button type="button" class="mp-btn" data-confirm-install="${esc(summary.id)}" data-scope="project" title="${esc(t("drawer.footerInstallProjectTitle"))}" ${isBusy ? "disabled" : ""}>
+        ${esc(t("actions.installProject"))}
       </button>
     `);
   }

@@ -13,11 +13,13 @@ import {
   PAGE_SIZE,
   renderPluginIcon,
   riskDescription,
+  riskLabel,
   scopeBadge,
   selectCriticalCardCapabilities,
   starIconSvg,
   state,
 } from "./helpers.js";
+import { t } from "./i18n.js";
 import {
   populateCategoryDropdown,
   populateProjectSelector,
@@ -51,11 +53,18 @@ function renderFlagCountBadges(findingCounts, pluginId) {
   if (highTotal > 0) {
     const highTitle =
       critCount > 0 && highOnlyCount > 0
-        ? `${critCount} critical and ${highOnlyCount} high-severity security flags. Click to inspect audit.`
+        ? t("card.flags.critAndHighTitle", { crit: critCount, high: highOnlyCount })
         : critCount > 0
-          ? `${critCount} critical-severity security ${critCount === 1 ? "flag" : "flags"}. Click to inspect audit.`
-          : `${highOnlyCount} high-severity security ${highOnlyCount === 1 ? "flag" : "flags"}. Click to inspect audit.`;
-    badges.push(renderAuditDrawerBadge(pluginId, "mp-badge mp-risk-high mp-badge-flag-count", highTitle, `${highTotal} High`));
+          ? t(critCount === 1 ? "card.flags.critOneTitle" : "card.flags.critManyTitle", { crit: critCount })
+          : t(highOnlyCount === 1 ? "card.flags.highOneTitle" : "card.flags.highManyTitle", { high: highOnlyCount });
+    badges.push(
+      renderAuditDrawerBadge(
+        pluginId,
+        "mp-badge mp-risk-high mp-badge-flag-count",
+        highTitle,
+        t("card.flags.highCount", { count: highTotal })
+      )
+    );
   }
 
   if (medCount > 0) {
@@ -63,8 +72,8 @@ function renderFlagCountBadges(findingCounts, pluginId) {
       renderAuditDrawerBadge(
         pluginId,
         "mp-badge mp-risk-elevated mp-badge-flag-count",
-        `${medCount} medium-severity security ${medCount === 1 ? "flag" : "flags"}. Click to inspect audit.`,
-        `${medCount} Med`
+        t(medCount === 1 ? "card.flags.medOneTitle" : "card.flags.medManyTitle", { med: medCount }),
+        t("card.flags.medCount", { count: medCount })
       )
     );
   }
@@ -78,12 +87,12 @@ function renderPackageAndCredBadges(p) {
   if (npmPkg) {
     const downloads = Number.isFinite(p?.npm?.weeklyDownloads) ? p.npm.weeklyDownloads : 0;
     badges.push(
-      `<span class="mp-badge mp-badge-npm" title="${esc(`Published on npm: ${npmPkg} (${downloads} weekly downloads)`)}">npm</span>`
+      `<span class="mp-badge mp-badge-npm" title="${esc(t("card.npmTooltip", { pkg: npmPkg, downloads }))}">npm</span>`
     );
   }
   if (p?.requiresCredentials) {
     badges.push(
-      `<span class="mp-badge mp-risk-elevated" title="Requires external API keys or OAuth login credentials">API Key / OAuth</span>`
+      `<span class="mp-badge mp-risk-elevated" title="${esc(t("card.credentialsTooltip"))}">${esc(t("card.credentialsBadge"))}</span>`
     );
   }
   return badges;
@@ -181,22 +190,23 @@ export function renderCard(p, ctx = null) {
   );
 
   const riskTier = p.security?.riskTier || "unverified";
+  const riskBadgeText = t("card.riskBadge", { tier: riskLabel(riskTier) });
   const riskBadgeEl = p.isManualOnly
-    ? `<span class="mp-badge mp-risk-${esc(riskTier)}" title="${esc(riskDescription(riskTier))}">Risk: ${esc(riskTier)}</span>`
+    ? `<span class="mp-badge mp-risk-${esc(riskTier)}" title="${esc(riskDescription(riskTier))}">${esc(riskBadgeText)}</span>`
     : renderAuditDrawerBadge(
         p.id,
         `mp-badge mp-risk-${riskTier}`,
         riskDescription(riskTier),
-        `Risk: ${riskTier}`
+        riskBadgeText
       );
   const flagBadges = renderFlagCountBadges(p.security?.findingCounts, p.id);
   const statusBadges = [
-    scopeBadge(globalInst, "Global", p),
-    scopeBadge(projectInst, "Project", p),
-    ...pendingUpdates.map(
-      (pu) =>
-        `<span class="mp-badge mp-risk-elevated" title="Verified v${esc(pu.version)} is staged in ${esc(pu.scope)} scope and will finish installing when Antigravity restarts">Pending Restart: v${esc(pu.version)} (${esc(pu.scope)})</span>`
-    ),
+    scopeBadge(globalInst, t("scope.global"), p),
+    scopeBadge(projectInst, t("scope.project"), p),
+    ...pendingUpdates.map((pu) => {
+      const puScope = pu.scope === "global" ? t("scope.globalLower") : t("scope.projectLower");
+      return `<span class="mp-badge mp-risk-elevated" title="${esc(t("card.pendingRestartTooltip", { version: pu.version, scope: puScope }))}">${esc(t("card.pendingRestartBadge", { version: pu.version, scope: puScope }))}</span>`;
+    }),
   ].filter(Boolean);
   const criticalCapBadges = selectCriticalCardCapabilities(
     p.security?.capabilities,
@@ -210,7 +220,7 @@ export function renderCard(p, ctx = null) {
     ...statusBadges,
     ...extraMetaBadges,
   ].slice(0, MAX_CARD_PILLS);
-  const summaryText = p.summary || "No description provided.";
+  const summaryText = p.summary || t("card.noDescription");
   const authorLogin = typeof p?.author?.login === "string" ? p.author.login.trim() : "";
   const activeAuthor = ctx
     ? ctx.activeAuthor
@@ -222,7 +232,7 @@ export function renderCard(p, ctx = null) {
   );
   const authorEl =
     !p.isManualOnly && authorLogin && authorLogin.toLowerCase() !== "unknown"
-      ? `<button type="button" class="mp-author-btn${isAuthorFiltered ? " is-active" : ""}" data-filter-author="${esc(authorLogin)}" aria-pressed="${isAuthorFiltered}" title="${esc(isAuthorFiltered ? `Clear author filter (${authorLogin})` : `Show all plugins by ${authorLogin}`)}">${esc(authorLogin)}</button>`
+      ? `<button type="button" class="mp-author-btn${isAuthorFiltered ? " is-active" : ""}" data-filter-author="${esc(authorLogin)}" aria-pressed="${isAuthorFiltered}" title="${esc(isAuthorFiltered ? t("card.authorFilterClearTitle", { author: authorLogin }) : t("card.authorFilterShowTitle", { author: authorLogin }))}">${esc(authorLogin)}</button>`
       : esc(authorLogin || "unknown");
 
   const actionButtons = [];
@@ -237,14 +247,14 @@ export function renderCard(p, ctx = null) {
     p.isManualOnly && primaryManual && (p.suggestedMatches || []).length > 0
       ? `
         <div class="mp-panel" style="padding:8px">
-          <div style="font-size:11px;font-weight:600">Possible registry match (verify author before adopting):</div>
+          <div style="font-size:11px;font-weight:600">${esc(t("card.possibleMatchTitle"))}</div>
           ${p.suggestedMatches
             .map(
               (m) => `
                 <div class="mp-finding-head" style="font-size:11px">
                   <span><code>${esc(m.id)}</code> &middot; v${esc(m.version)} &middot; &#9733; ${esc(m.stars)}</span>
-                  <button type="button" class="mp-btn" data-action="review-adopt" data-id="${esc(m.id)}" data-scope="${esc(primaryManual.scope)}" data-replace-slug="${esc(primaryManual.slug)}" data-replace-enabled="${primaryManual.enabled !== false}" title="Inspect and adopt ${esc(m.id)} from the verified registry">
-                    Review &amp; Adopt
+                  <button type="button" class="mp-btn" data-action="review-adopt" data-id="${esc(m.id)}" data-scope="${esc(primaryManual.scope)}" data-replace-slug="${esc(primaryManual.slug)}" data-replace-enabled="${primaryManual.enabled !== false}" title="${esc(t("card.reviewAndAdoptTitle", { id: m.id }))}">
+                    ${esc(t("card.reviewAndAdopt"))}
                   </button>
                 </div>
               `
@@ -267,7 +277,7 @@ export function renderCard(p, ctx = null) {
     : `<div class="mp-card-ident">
           ${renderPluginIcon(p)}
           <div class="mp-card-title">
-            <button type="button" class="mp-card-title-btn" data-open-drawer="${esc(p.id)}" data-drawer-tab="overview" title="Open README, release notes, and repository details">
+            <button type="button" class="mp-card-title-btn" data-open-drawer="${esc(p.id)}" data-drawer-tab="overview" title="${esc(t("card.openDetailsTitle"))}">
               <span class="mp-card-name">${esc(p.name)}</span>
             </button>
             <div class="mp-card-sub">
@@ -278,11 +288,14 @@ export function renderCard(p, ctx = null) {
 
   const isOfficialAuthor = isEverythingAntigravityPlugin(p);
   const officialBarHtml = isOfficialAuthor
-    ? `<div class="mp-card-official-bar"><span class="mp-badge mp-badge-official" title="Official plugin maintained by @EverythingAntigravity">Official @EverythingAntigravity plugin</span></div>`
+    ? `<div class="mp-card-official-bar"><span class="mp-badge mp-badge-official" title="${esc(t("card.officialBadgeTitle"))}">${esc(t("card.officialBadge"))}</span></div>`
     : "";
   const cardClasses = ["mp-card"];
   if (isHidden) cardClasses.push("is-hidden-item");
   if (isOfficialAuthor) cardClasses.push("mp-card-official");
+
+  const hideLabel = isHidden ? t("card.unhideAria") : t("card.hideAria");
+  const favLabel = isFav ? t("card.removeFavAria") : t("card.addFavAria");
 
   return `
     <article class="${cardClasses.join(" ")}">
@@ -290,10 +303,10 @@ export function renderCard(p, ctx = null) {
       <div class="mp-card-head">
         ${titleHtml}
         <div class="mp-card-quick">
-          <button type="button" class="mp-icon-btn mp-eye-btn ${isHidden ? "is-active" : ""}" data-pref="hidden" data-id="${esc(p.id)}" aria-label="${isHidden ? "Unhide plugin in catalog" : "Hide plugin from default view"}" title="${isHidden ? "Unhide plugin in catalog" : "Hide plugin from default view"}">
+          <button type="button" class="mp-icon-btn mp-eye-btn ${isHidden ? "is-active" : ""}" data-pref="hidden" data-id="${esc(p.id)}" aria-label="${esc(hideLabel)}" title="${esc(hideLabel)}">
             ${eyeIconSvg(isHidden)}
           </button>
-          <button type="button" class="mp-icon-btn mp-fav-btn ${isFav ? "is-active" : ""}" data-pref="favorites" data-id="${esc(p.id)}" aria-label="${isFav ? "Remove from Favorites" : "Add to Favorites"}" title="${isFav ? "Remove from Favorites" : "Add to Favorites"}">
+          <button type="button" class="mp-icon-btn mp-fav-btn ${isFav ? "is-active" : ""}" data-pref="favorites" data-id="${esc(p.id)}" aria-label="${esc(favLabel)}" title="${esc(favLabel)}">
             ${starIconSvg(isFav)}
           </button>
         </div>
@@ -311,7 +324,7 @@ export function renderCard(p, ctx = null) {
         ${
           !p.isManualOnly
             ? `<div class="mp-btn-group mp-drawer-actions">
-                <button type="button" class="mp-btn mp-btn-details" data-open-drawer="${esc(p.id)}" data-drawer-tab="overview" title="View README, security audit, release notes, and repository links">Details</button>
+                <button type="button" class="mp-btn mp-btn-details" data-open-drawer="${esc(p.id)}" data-drawer-tab="overview" title="${esc(t("card.detailsTitle"))}">${esc(t("card.details"))}</button>
               </div>`
             : ""
         }
@@ -331,12 +344,14 @@ export function updateFilterControls() {
   const clearAuthorBtn = document.getElementById("btn-clear-author");
 
   if (toggleBtn) {
-    toggleBtn.textContent = activeCount > 0 ? `Filters (${activeCount})` : "Filters";
+    toggleBtn.textContent =
+      activeCount > 0 ? t("filters.toggleWithCount", { count: activeCount }) : t("filters.toggle");
     toggleBtn.setAttribute("aria-expanded", String(state.filtersOpen));
     toggleBtn.classList.toggle("is-active", state.filtersOpen || activeCount > 0);
-    toggleBtn.title = activeCount > 0
-      ? `Show or hide filters (${activeCount} active)`
-      : "Show or hide category, surface, risk, and sort filters";
+    toggleBtn.title =
+      activeCount > 0
+        ? t("filters.toggleTitleActive", { count: activeCount })
+        : t("filters.toggleTitle");
   }
   if (clearBtn) {
     clearBtn.hidden = activeCount === 0 && !hasNonDefaultSort && !hasAuthorFilter;
@@ -347,7 +362,7 @@ export function updateFilterControls() {
   if (authorRow && clearAuthorBtn) {
     authorRow.hidden = !hasAuthorFilter;
     if (hasAuthorFilter) {
-      clearAuthorBtn.innerHTML = `Author: ${esc(state.author.trim())} &times;`;
+      clearAuthorBtn.innerHTML = `${esc(t("filters.authorChip", { author: state.author.trim() }))} &times;`;
     }
   }
 }
@@ -395,10 +410,10 @@ function updateLoadMoreBar(renderedCount, totalCount) {
   const nextStep = Math.min(PAGE_SIZE, remaining);
   bar.hidden = false;
   bar.innerHTML = `
-    <span class="mp-muted">Showing ${renderedCount} of ${totalCount} plugins</span>
+    <span class="mp-muted">${esc(t("list.showingOf", { rendered: renderedCount, total: totalCount }))}</span>
     <div class="mp-btn-group">
-      <button type="button" id="btn-show-more" class="mp-btn">Show ${nextStep} more</button>
-      <button type="button" id="btn-show-all" class="mp-btn">Show all (${remaining} remaining)</button>
+      <button type="button" id="btn-show-more" class="mp-btn">${esc(t("list.showMore", { count: nextStep }))}</button>
+      <button type="button" id="btn-show-all" class="mp-btn">${esc(t("list.showAll", { remaining }))}</button>
     </div>
   `;
 }
@@ -442,8 +457,8 @@ export function render() {
   document.getElementById("count-updates").textContent = String(updateCount);
   document.getElementById("count-favorites").textContent = String(favCount);
   document.getElementById("catalog-meta").textContent = state.catalog.generatedAt
-    ? `${plugins.length} verified plugins`
-    : "Connecting...";
+    ? t("header.verifiedPluginsCount", { count: plugins.length })
+    : t("header.connecting");
 
   for (const btn of document.querySelectorAll(".mp-tab")) {
     const active = btn.dataset.tab === state.tab;
@@ -461,7 +476,7 @@ export function render() {
   lastFilteredPlugins = filtered;
   const grid = document.getElementById("plugin-grid");
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="mp-empty">No plugins match the current filters.</div>`;
+    grid.innerHTML = `<div class="mp-empty">${esc(t("list.empty"))}</div>`;
     updateLoadMoreBar(0, 0);
   } else {
     const visibleCount = Math.min(filtered.length, state.visibleCount || PAGE_SIZE);

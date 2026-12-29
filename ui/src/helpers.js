@@ -1,5 +1,6 @@
 import { isSelfMarketplacePlugin } from "../../server/lib/self-filter.mjs";
 import { compareSemver, parseSemver } from "../../server/lib/semver.mjs";
+import { matchesBilingualQuery, t } from "./i18n.js";
 import { ELEVATED_CAPABILITIES, RISK_ORDER } from "./security-meta.js";
 
 // ---------------------------------------------------------------------------
@@ -32,8 +33,10 @@ export {
   RISK_DESCRIPTIONS,
   RISK_ORDER,
   riskDescription,
+  riskLabel,
   selectCriticalCardCapabilities,
   severityDescription,
+  severityLabel,
 } from "./security-meta.js";
 
 export const PAGE_SIZE = 48;
@@ -214,34 +217,35 @@ export function scopeBadge(inst, label, plugin) {
   const badges = [];
   if (inst.enabled === false) {
     badges.push(
-      `<span class="mp-badge mp-badge-disabled" title="Plugin is paused in ${label} scope (files preserved in plugins-disabled)">Disabled: ${label}</span>`
+      `<span class="mp-badge mp-badge-disabled" title="${esc(t("card.scopeDisabledTooltip", { label }))}">${esc(t("card.scopeDisabledBadge", { label }))}</span>`
     );
   } else if (inst.matchTier === "exact_hash") {
     badges.push(
-      `<span class="mp-badge mp-badge-scope" title="Verified ${label} install matching an exact signed registry tree hash">Installed: ${label} (Auto-Matched)</span>`
+      `<span class="mp-badge mp-badge-scope" title="${esc(t("card.scopeAutoMatchedTooltip", { label }))}">${esc(t("card.scopeAutoMatchedBadge", { label }))}</span>`
     );
   } else if (inst.matchTier === "repo_origin") {
     badges.push(
-      `<span class="mp-badge mp-risk-elevated" title="Manually installed in ${label} scope and linked via GitHub repository origin">Manual Origin: ${label}</span>`
+      `<span class="mp-badge mp-risk-elevated" title="${esc(t("card.scopeManualOriginTooltip", { label }))}">${esc(t("card.scopeManualOriginBadge", { label }))}</span>`
     );
   } else {
     badges.push(
-      `<span class="mp-badge mp-badge-scope" title="Managed ${label} installation tracked by the marketplace">Installed: ${label}</span>`
+      `<span class="mp-badge mp-badge-scope" title="${esc(t("card.scopeManagedTooltip", { label }))}">${esc(t("card.scopeManagedBadge", { label }))}</span>`
     );
   }
   if (status.isAhead) {
     badges.push(
-      `<span class="mp-badge mp-badge-ahead" title="Installed local version v${esc(status.installedVersion)} is newer than registry v${esc(status.registryVersion)}">Local v${esc(status.installedVersion)} Ahead</span>`
+      `<span class="mp-badge mp-badge-ahead" title="${esc(t("card.localAheadTooltip", { installed: status.installedVersion, registry: status.registryVersion }))}">${esc(t("card.localAheadBadge", { version: status.installedVersion }))}</span>`
     );
   }
   return badges.join("");
 }
 
 export function getActionTooltip(meta, scope) {
+  const scopeText = scope === "global" ? t("scope.globalLower") : t("scope.projectLower");
   if (meta.isDowngrade) {
-    return `Review release notes and permission diff before downgrading ${scope} install to registry v${meta.registryVersion}`;
+    return t("actions.tooltipDowngrade", { scope: scopeText, version: meta.registryVersion });
   }
-  return `Review release notes and permission diff before updating ${scope} install to v${meta.registryVersion}`;
+  return t("actions.tooltipUpdate", { scope: scopeText, version: meta.registryVersion });
 }
 
 export function eyeIconSvg(isHidden) {
@@ -315,11 +319,11 @@ export function getInstallActionMeta(install, plugin) {
     return {
       ...status,
       action,
-      label: `Downgrade to v${regLabel}`,
+      label: t("actions.downgradeTo", { version: regLabel }),
       buttonClass: "mp-btn",
       isPrimary: false,
       isDowngrade: true,
-      badgeLabel: `Local v${instLabel} Ahead`,
+      badgeLabel: t("card.localAheadBadge", { version: instLabel }),
     };
   }
 
@@ -327,7 +331,7 @@ export function getInstallActionMeta(install, plugin) {
     return {
       ...status,
       action,
-      label: `Re-sync Verified (v${regLabel})`,
+      label: t("actions.resyncVerified", { version: regLabel }),
       buttonClass: "mp-btn mp-btn-primary",
       isPrimary: true,
       isDowngrade: false,
@@ -336,8 +340,8 @@ export function getInstallActionMeta(install, plugin) {
   }
 
   const label = instLabel
-    ? `Update ${instLabel} \u2192 ${regLabel}`
-    : `Update to v${regLabel}`;
+    ? t("actions.updateRange", { from: instLabel, to: regLabel })
+    : t("actions.updateTo", { version: regLabel });
 
   return {
     ...status,
@@ -403,7 +407,7 @@ export function getFilteredPlugins() {
         items.push({
           id: inst.id || inst.slug,
           name: inst.name || inst.slug,
-          summary: "Manually installed local plugin (not listed in community registry).",
+          summary: t("card.manualSummary"),
           author: { login: "local" },
           version: inst.version || "local",
           surface: { hasSidebarUi: false, components: [] },
@@ -442,17 +446,7 @@ export function getFilteredPlugins() {
     if (state.maxRisk === "elevated" && riskRank > 1) return false;
 
     if (q) {
-      const haystack = [
-        p.id,
-        p.name,
-        p.summary,
-        p.author?.login,
-        ...(p.categories || []),
-        ...(p.tags || []),
-      ]
-        .join(" ")
-        .toLowerCase();
-      if (!haystack.includes(q)) return false;
+      if (!matchesBilingualQuery(p, q)) return false;
     }
 
     return true;

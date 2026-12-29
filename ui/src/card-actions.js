@@ -5,6 +5,11 @@ import {
   getPendingUpdatesFor,
   state,
 } from "./helpers.js";
+import { t } from "./i18n.js";
+
+function scopeLowerLabel(scope) {
+  return scope === "global" ? t("scope.globalLower") : t("scope.projectLower");
+}
 
 function buildMainCardAction(
   plugin,
@@ -13,7 +18,7 @@ function buildMainCardAction(
   if (!isInstalledAnywhere) {
     if (plugin.isManualOnly) return null;
     return {
-      label: isBusy ? "Working..." : "Install",
+      label: isBusy ? t("actions.working") : t("actions.install"),
       action: "install",
       scope: "global",
       slug: null,
@@ -21,7 +26,7 @@ function buildMainCardAction(
       variant: "install",
       isDanger: false,
       isDisabled: false,
-      title: "Install plugin globally for all Antigravity workspaces",
+      title: t("actions.installGlobalTitle"),
     };
   }
 
@@ -29,7 +34,7 @@ function buildMainCardAction(
     const { inst, meta, staged } = stagedEntry;
     const stagedVersion = staged?.version || meta?.registryVersion || plugin.version;
     return {
-      label: "Pending Restart",
+      label: t("actions.pendingRestart"),
       action: "pending-restart",
       scope: inst.scope,
       slug: inst.slug,
@@ -37,14 +42,17 @@ function buildMainCardAction(
       variant: "default",
       isDanger: false,
       isDisabled: true,
-      title: `Update to v${stagedVersion} (${inst.scope}) is pending and will update on restart`,
+      title: t("actions.pendingRestartTooltip", {
+        version: stagedVersion,
+        scope: scopeLowerLabel(inst.scope),
+      }),
     };
   }
 
   if (updateEntry) {
     const { inst, meta } = updateEntry;
     return {
-      label: isBusy ? "Working..." : meta.label,
+      label: isBusy ? t("actions.working") : meta.label,
       action: meta.action,
       scope: inst.scope,
       slug: inst.slug,
@@ -60,8 +68,9 @@ function buildMainCardAction(
 
   const primaryInst = globalInst || projectInst;
   const isEnabled = primaryInst.enabled !== false;
+  const scopeText = scopeLowerLabel(primaryInst.scope);
   return {
-    label: isBusy ? "Working..." : isEnabled ? "Disable" : "Enable",
+    label: isBusy ? t("actions.working") : isEnabled ? t("actions.disable") : t("actions.enable"),
     action: "toggle",
     scope: primaryInst.scope,
     slug: primaryInst.slug,
@@ -70,8 +79,8 @@ function buildMainCardAction(
     isDanger: false,
     isDisabled: false,
     title: isEnabled
-      ? `Pause ${primaryInst.scope} plugin without deleting its files or settings`
-      : `Re-enable paused ${primaryInst.scope} plugin`,
+      ? t("actions.pauseTitle", { scope: scopeText })
+      : t("actions.resumeTitle", { scope: scopeText }),
   };
 }
 
@@ -109,46 +118,49 @@ export function buildCardActionModel(
   const menuItems = [];
   if (isInstalledAnywhere && !globalInst && !plugin.isManualOnly) {
     menuItems.push({
-      label: "Install (global)",
+      label: t("actions.installGlobal"),
       action: "install",
       scope: "global",
       slug: null,
       enabled: true,
       isDanger: false,
       title: projectInst
-        ? "Uninstall project-level install first before installing globally"
-        : "Install plugin globally for all Antigravity workspaces",
+        ? t("actions.installGlobalBlockedTitle")
+        : t("actions.installGlobalTitle"),
     });
   }
   if (!globalInst && !projectInst && !plugin.isManualOnly) {
     menuItems.push({
-      label: "Install (project)",
+      label: t("actions.installProject"),
       action: "install",
       scope: "project",
       slug: null,
       enabled: true,
       isDanger: false,
-      title: "Install plugin only into the active project workspace",
+      title: t("actions.installProjectTitle"),
     });
   }
 
   const installedScopes = [globalInst, projectInst].filter(Boolean);
   for (const inst of installedScopes) {
-    const scopeLabel = inst.scope === "global" ? "Global" : "Project";
+    const scopeLabel = inst.scope === "global" ? t("scope.global") : t("scope.project");
+    const scopeText = scopeLowerLabel(inst.scope);
     const isEnabled = inst.enabled !== false;
     const isPrimaryToggleSameScope =
       mainAction?.action === "toggle" && mainAction.scope === inst.scope;
     if (!isPrimaryToggleSameScope) {
       menuItems.push({
-        label: `${isEnabled ? "Disable" : "Enable"} (${scopeLabel})`,
+        label: isEnabled
+          ? t("actions.disableScope", { scope: scopeLabel })
+          : t("actions.enableScope", { scope: scopeLabel }),
         action: "toggle",
         scope: inst.scope,
         slug: inst.slug,
         enabled: isEnabled,
         isDanger: false,
         title: isEnabled
-          ? `Pause ${inst.scope} plugin without deleting its files or settings`
-          : `Re-enable paused ${inst.scope} plugin`,
+          ? t("actions.pauseTitle", { scope: scopeText })
+          : t("actions.resumeTitle", { scope: scopeText }),
       });
     }
     const entry = actionEntries.find((e) => e.inst.scope === inst.scope);
@@ -168,15 +180,15 @@ export function buildCardActionModel(
   }
 
   for (const inst of installedScopes) {
-    const scopeLabel = inst.scope === "global" ? "Global" : "Project";
+    const scopeLabel = inst.scope === "global" ? t("scope.global") : t("scope.project");
     menuItems.push({
-      label: `Uninstall (${scopeLabel})`,
+      label: t("actions.uninstallScope", { scope: scopeLabel }),
       action: "uninstall",
       scope: inst.scope,
       slug: inst.slug,
       enabled: inst.enabled !== false,
       isDanger: true,
-      title: `Remove ${inst.scope} plugin installation from disk`,
+      title: t("actions.uninstallTitle", { scope: scopeLowerLabel(inst.scope) }),
     });
   }
 
@@ -242,7 +254,7 @@ export function renderSplitActionButton(p, { mainAction, menuItems }, isBusy) {
         ${esc(mainAction.label)}
       </button>${
         menuItems.length > 0
-          ? `<button type="button" class="${toggleBtnClasses}" data-toggle-menu="${esc(p.id)}" aria-haspopup="menu" aria-expanded="${isMenuOpen}" aria-label="More plugin actions" title="More install, disable, and uninstall actions" ${isBusy ? "disabled" : ""}>&#9662;</button>`
+          ? `<button type="button" class="${toggleBtnClasses}" data-toggle-menu="${esc(p.id)}" aria-haspopup="menu" aria-expanded="${isMenuOpen}" aria-label="${esc(t("actions.moreActionsAria"))}" title="${esc(t("actions.moreActionsTitle"))}" ${isBusy ? "disabled" : ""}>&#9662;</button>`
           : ""
       }
       ${menuHtml}

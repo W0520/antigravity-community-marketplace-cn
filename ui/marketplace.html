@@ -22,20 +22,21 @@
                 type="button"
                 class="mp-product-pill"
                 data-open-url="https://www.youtube.com/@EverythingAntigravity"
+                data-i18n-title="header.productTooltip"
                 title="Visit the Everything Antigravity YouTube channel"
               >
                 <img src="./assets/everything-antigravity-logo.png" alt="Everything Antigravity" width="16" height="16" />
-                <span>A product of <strong>Everything Antigravity</strong></span>
+                <span data-i18n-brand="header.productOf" data-brand-name="Everything Antigravity">A product of <strong>Everything Antigravity</strong></span>
               </button>
-              <h1 class="mp-brand-title">Community Plugins</h1>
-              <span id="catalog-meta" class="mp-muted mp-meta">Loading catalog...</span>
+              <h1 class="mp-brand-title" data-i18n="header.brandTitle">Community Plugins</h1>
+              <span id="catalog-meta" class="mp-muted mp-meta" data-i18n="header.loadingCatalog">Loading catalog...</span>
             </div>
           </div>
           <div class="mp-header-actions">
-            <label id="project-pill" class="mp-project-pill" hidden title="Target folder for Project installs (.agents/plugins)">
-              <span class="mp-pill-label">Project:</span>
-              <select id="project-select" aria-label="Active project root" title="Active workspace folder used for Project-scoped plugin installs"></select>
-              <button id="btn-custom-project" type="button" class="mp-icon-btn" title="Set a custom project workspace folder path">
+            <label id="project-pill" class="mp-project-pill" hidden data-i18n-title="header.projectTitle" title="Target folder for Project installs (.agents/plugins)">
+              <span class="mp-pill-label" data-i18n="header.projectLabel">Project:</span>
+              <select id="project-select" data-i18n-aria-label="header.projectSelectAria" data-i18n-title="header.projectSelectTitle" aria-label="Active project root" title="Active workspace folder used for Project-scoped plugin installs"></select>
+              <button id="btn-custom-project" type="button" class="mp-icon-btn" data-i18n="header.projectEdit" data-i18n-title="header.projectEditTitle" title="Set a custom project workspace folder path">
                 Edit
               </button>
             </label>
@@ -44,17 +45,21 @@
                 id="custom-project-input"
                 class="mp-input mp-project-input"
                 type="text"
+                data-i18n-placeholder="header.projectInputPlaceholder"
+                data-i18n-aria-label="header.projectInputAria"
+                data-i18n-title="header.projectInputTitle"
                 placeholder="Absolute path to project..."
                 aria-label="Custom project workspace path"
                 title="Enter the absolute path to your project root"
               />
-              <button id="btn-save-project" type="button" class="mp-btn mp-btn-primary" title="Apply custom project workspace path">Apply</button>
-              <button id="btn-cancel-project" type="button" class="mp-btn" title="Cancel editing project path">Cancel</button>
+              <button id="btn-save-project" type="button" class="mp-btn mp-btn-primary" data-i18n="header.projectApply" data-i18n-title="header.projectApplyTitle" title="Apply custom project workspace path">Apply</button>
+              <button id="btn-cancel-project" type="button" class="mp-btn" data-i18n="header.projectCancel" data-i18n-title="header.projectCancelTitle" title="Cancel editing project path">Cancel</button>
             </div>
             <button
               type="button"
               class="mp-btn mp-btn-youtube"
               data-open-url="https://www.youtube.com/@EverythingAntigravity"
+              data-i18n-title="header.youtubeTitle"
               title="Watch 60-second plugin reviews, Antigravity 2.0 news, and how-tos on YouTube"
             >
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
@@ -62,29 +67,41 @@
               </svg>
               <span>YouTube</span>
             </button>
-            <button id="btn-refresh" type="button" class="mp-btn mp-btn-secondary" title="Sync the signed catalog and check installed plugins for updates">
+            <button
+              id="btn-lang-toggle"
+              type="button"
+              class="mp-btn mp-btn-lang"
+              data-i18n="header.langSwitchLabel"
+              data-i18n-title="header.langSwitchTitle"
+              data-i18n-aria-label="header.langSwitchAria"
+              title="Switch interface language"
+              aria-label="Switch interface language"
+            >
+              EN
+            </button>
+            <button id="btn-refresh" type="button" class="mp-btn mp-btn-secondary" data-i18n="header.checkUpdates" data-i18n-title="header.checkUpdatesTitle" title="Sync the signed catalog and check installed plugins for updates">
               Check Updates
             </button>
           </div>
         </div>
 
         <!-- Navigation Tabs -->
-        <nav class="mp-tabs" role="tablist" aria-label="Marketplace views">
-          <button class="mp-tab is-active" data-tab="browse" role="tab" aria-selected="true" title="Browse all verified plugins in the community catalog">
-            Browse <span class="mp-count" id="count-browse">0</span>
+        <nav class="mp-tabs" role="tablist" data-i18n-aria-label="tabs.ariaLabel" aria-label="Marketplace views">
+          <button class="mp-tab is-active" data-tab="browse" role="tab" aria-selected="true" data-i18n-title="tabs.browseTitle" title="Browse all verified plugins in the community catalog">
+            <span data-i18n="tabs.browse">Browse</span> <span class="mp-count" id="count-browse">0</span>
           </button>
-          <button class="mp-tab" data-tab="installed" role="tab" aria-selected="false" title="View plugins installed globally or in the active project">
-            Installed <span class="mp-count" id="count-installed">0</span>
+          <button class="mp-tab" data-tab="installed" role="tab" aria-selected="false" data-i18n-title="tabs.installedTitle" title="View plugins installed globally or in the active project">
+            <span data-i18n="tabs.installed">Installed</span> <span class="mp-count" id="count-installed">0</span>
           </button>
-          <button class="mp-tab" data-tab="updates" role="tab" aria-selected="false" title="View installed plugins with verified updates available">
-            Updates <span class="mp-count mp-count-accent" id="count-updates">0</span>
+          <button class="mp-tab" data-tab="updates" role="tab" aria-selected="false" data-i18n-title="tabs.updatesTitle" title="View installed plugins with verified updates available">
+            <span data-i18n="tabs.updates">Updates</span> <span class="mp-count mp-count-accent" id="count-updates">0</span>
           </button>
-          <button class="mp-tab" data-tab="favorites" role="tab" aria-selected="false" title="View plugins you starred as favorites">
-            Favorites <span class="mp-count" id="count-favorites">0</span>
+          <button class="mp-tab" data-tab="favorites" role="tab" aria-selected="false" data-i18n-title="tabs.favoritesTitle" title="View plugins you starred as favorites">
+            <span data-i18n="tabs.favorites">Favorites</span> <span class="mp-count" id="count-favorites">0</span>
           </button>
-          <label class="mp-toggle-hidden" title="Include plugins you previously hid from the list">
+          <label class="mp-toggle-hidden" data-i18n-title="tabs.showHiddenTitle" title="Include plugins you previously hid from the list">
             <input type="checkbox" id="chk-show-hidden" />
-            <span>Show Hidden</span>
+            <span data-i18n="tabs.showHidden">Show Hidden</span>
           </label>
         </nav>
 
@@ -95,6 +112,8 @@
               id="search-input"
               class="mp-input mp-search"
               type="search"
+              data-i18n-placeholder="filters.searchPlaceholder"
+              data-i18n-title="filters.searchTitle"
               placeholder="Search plugins, authors, tags..."
               autocomplete="off"
               title="Search plugins by name, author, description, category, or tag"
@@ -105,6 +124,8 @@
               class="mp-btn mp-filter-toggle"
               aria-expanded="false"
               aria-controls="filter-drawer"
+              data-i18n="filters.toggle"
+              data-i18n-title="filters.toggleTitle"
               title="Show or hide category, surface, risk, and sort filters"
             >
               Filters
@@ -113,6 +134,8 @@
               id="btn-clear-filters"
               type="button"
               class="mp-icon-btn mp-filter-clear"
+              data-i18n="filters.clear"
+              data-i18n-title="filters.clearTitle"
               title="Reset all active filters and sorting"
               hidden
             >
@@ -125,47 +148,48 @@
               type="button"
               id="btn-clear-author"
               class="mp-badge mp-author-chip"
+              data-i18n-title="filters.authorChipTitle"
               title="Clear author filter"
             ></button>
           </div>
 
           <div id="filter-drawer" class="mp-filter-drawer" hidden>
-            <select id="filter-category" class="mp-select" aria-label="Filter by category" title="Filter plugins by registry category">
-              <option value="all">All Categories</option>
+            <select id="filter-category" class="mp-select" data-i18n-aria-label="filters.categoryAria" data-i18n-title="filters.categoryTitle" aria-label="Filter by category" title="Filter plugins by registry category">
+              <option value="all" data-i18n="filters.allCategories">All Categories</option>
             </select>
-            <select id="filter-surface" class="mp-select" aria-label="Filter by surface" title="Filter plugins by integration surface (UI, rules, MCP server, or hooks)">
-              <option value="all">All Surfaces</option>
-              <option value="sidebar_ui">Has Sidebar UI</option>
-              <option value="prompt_only">Prompt / Rules Only</option>
-              <option value="mcp_stdio">Local MCP Server</option>
-              <option value="hooks">Shell Lifecycle Hooks</option>
+            <select id="filter-surface" class="mp-select" data-i18n-aria-label="filters.surfaceAria" data-i18n-title="filters.surfaceTitle" aria-label="Filter by surface" title="Filter plugins by integration surface (UI, rules, MCP server, or hooks)">
+              <option value="all" data-i18n="filters.surfaceAll">All Surfaces</option>
+              <option value="sidebar_ui" data-i18n="filters.surfaceSidebarUi">Has Sidebar UI</option>
+              <option value="prompt_only" data-i18n="filters.surfacePromptOnly">Prompt / Rules Only</option>
+              <option value="mcp_stdio" data-i18n="filters.surfaceMcpStdio">Local MCP Server</option>
+              <option value="hooks" data-i18n="filters.surfaceHooks">Shell Lifecycle Hooks</option>
             </select>
-            <select id="filter-risk" class="mp-select" aria-label="Maximum risk tier" title="Filter plugins by maximum automated security risk tier">
-              <option value="all">Any Risk Tier</option>
-              <option value="low">Low Risk Only</option>
-              <option value="elevated">Low + Elevated</option>
+            <select id="filter-risk" class="mp-select" data-i18n-aria-label="filters.riskAria" data-i18n-title="filters.riskTitle" aria-label="Maximum risk tier" title="Filter plugins by maximum automated security risk tier">
+              <option value="all" data-i18n="filters.riskAny">Any Risk Tier</option>
+              <option value="low" data-i18n="filters.riskLow">Low Risk Only</option>
+              <option value="elevated" data-i18n="filters.riskElevated">Low + Elevated</option>
             </select>
-            <select id="sort-select" class="mp-select" aria-label="Sort plugins" title="Choose how plugin results are ordered">
-              <option value="default">Sort: Recommended</option>
-              <option value="stars">Sort: Stars</option>
-              <option value="updated">Sort: Recently Updated</option>
-              <option value="risk">Sort: Lowest Risk</option>
-              <option value="name">Sort: Name (A-Z)</option>
+            <select id="sort-select" class="mp-select" data-i18n-aria-label="filters.sortAria" data-i18n-title="filters.sortTitle" aria-label="Sort plugins" title="Choose how plugin results are ordered">
+              <option value="default" data-i18n="filters.sortRecommended">Sort: Recommended</option>
+              <option value="stars" data-i18n="filters.sortStars">Sort: Stars</option>
+              <option value="updated" data-i18n="filters.sortUpdated">Sort: Recently Updated</option>
+              <option value="risk" data-i18n="filters.sortRisk">Sort: Lowest Risk</option>
+              <option value="name" data-i18n="filters.sortName">Sort: Name (A-Z)</option>
             </select>
-            <label class="mp-chip-check" title="Hide plugins that require external API keys or OAuth login">
+            <label class="mp-chip-check" data-i18n-title="filters.noCredsTitle" title="Hide plugins that require external API keys or OAuth login">
               <input type="checkbox" id="chk-no-creds" />
-              <span>No API Keys</span>
+              <span data-i18n="filters.noCreds">No API Keys</span>
             </label>
-            <label class="mp-chip-check" title="Show only plugins published as verified npm packages">
+            <label class="mp-chip-check" data-i18n-title="filters.npmOnlyTitle" title="Show only plugins published as verified npm packages">
               <input type="checkbox" id="chk-npm-only" />
-              <span>On npm</span>
+              <span data-i18n="filters.npmOnly">On npm</span>
             </label>
           </div>
         </div>
       </header>
 
       <!-- Non-Sticky YouTube Channel Callout -->
-      <section id="channel-callout" class="mp-channel-callout" aria-label="Everything Antigravity YouTube channel">
+      <section id="channel-callout" class="mp-channel-callout" data-i18n-aria-label="callout.ariaLabel" aria-label="Everything Antigravity YouTube channel">
         <div class="mp-channel-callout-copy">
           <img
             class="mp-channel-callout-logo"
@@ -175,20 +199,21 @@
             height="34"
           />
           <div class="mp-channel-callout-text">
-            <strong>Watch @EverythingAntigravity on YouTube</strong>
-            <span class="mp-muted">60-second plugin reviews, Antigravity 2.0 news, and how-to guides.</span>
+            <strong data-i18n="callout.title">Watch @EverythingAntigravity on YouTube</strong>
+            <span class="mp-muted" data-i18n="callout.subtitle">60-second plugin reviews, Antigravity 2.0 news, and how-to guides.</span>
           </div>
         </div>
         <button
           type="button"
           class="mp-btn mp-btn-youtube-cta"
           data-open-url="https://www.youtube.com/@EverythingAntigravity"
+          data-i18n-title="callout.ctaTitle"
           title="Open @EverythingAntigravity on YouTube"
         >
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
             <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
           </svg>
-          <span>Check Out the Channel &nearr;</span>
+          <span><span data-i18n="callout.cta">Check Out the Channel</span> &nearr;</span>
         </button>
       </section>
 
